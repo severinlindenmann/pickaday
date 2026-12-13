@@ -213,6 +213,10 @@ async fn bad_input_is_refused_with_a_reason() {
     assert!(e.contains("not an http"), "{e}");
     let e = tool(&app, "create_poll", json!({"title": "x", "dates": [{"date": "2027-01-01"}], "secret": 1})).await.unwrap_err();
     assert!(e.contains("unknown field"), "{e}");
+    let e = tool(&app, "create_poll", json!({"title": "x", "dates": [{"date": "2027-02-30"}]})).await.unwrap_err();
+    assert!(e.contains("'2027-02-30' is not a real date"), "{e}");
+    let e = tool(&app, "create_poll", json!({"title": "x", "dates": [{"date": "2027-01-01", "start": "18:00", "end": "17:00"}]})).await.unwrap_err();
+    assert!(e.contains("not after the start"), "{e}");
     let e = tool(&app, "get_poll", json!({"code": "AAAAAAAA"})).await.unwrap_err();
     assert!(e.contains("no poll"), "{e}");
 }

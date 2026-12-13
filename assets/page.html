@@ -96,8 +96,10 @@ textarea{font-size:18px;min-height:64px;resize:vertical}
 .day:disabled:not(.open){font-size:14px;opacity:.55}
 .day.yes{background:var(--ok);color:var(--on-ok);box-shadow:none}
 .day.maybe{background:var(--warn-soft);color:var(--warn-strong);box-shadow:inset 0 0 0 2px var(--warn)}
-.day .heat{display:flex;gap:2px;height:5px}
-.day .heat b{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7}
+.cnt{font-size:11px;line-height:1;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.day.yes .cnt{color:inherit;opacity:.85}
+.legend .cnt{font-size:13px;border:1px solid var(--line-strong);border-radius:4px;padding:1px 4px}
+.seg button{white-space:nowrap}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:17px;color:var(--muted);margin:0 0 12px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{width:16px;height:16px;border-radius:4px;display:inline-block}
@@ -225,7 +227,7 @@ const T = {
   thanks:n=>`Fertig. Danke, ${n}!`, saved:'Deine Antwort ist gespeichert.', edit:'Antwort ändern', yourLink:'Mit diesem Link kannst du deine Antwort später ändern.', copyLink:'Link an mich schicken', emptyLeft:n=>n==1?'1 Termin ist noch leer. Trotzdem abstimmen?':`${n} Termine sind noch leer. Trotzdem abstimmen?`, sendAnyway:'Ja, abstimmen', back:'Zurück', picked:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, open:n=>n==1?'Noch 1 Termin offen':`Noch ${n} Termine offen`, allDone:'Alles ausgefüllt', favs:n=>`${n} Favoriten gewählt`, prev:'Vorheriger Monat', next:'Nächster Monat', mailed:'Wir haben dir den Link auch gemailt.',
   errName:'Bitte schreib zuerst deinen Namen.', errNothing:'Wähle mindestens einen Termin oder Favoriten.', errTaken:n=>`${n} hat schon abgestimmt. Bist du das? Dann tippe auf dem Handy, mit dem du abgestimmt hast, auf «Antwort ändern»${P.organizer ? ', oder frag ' + P.organizer : ''}. Sonst ergänze z. B. den Anfangsbuchstaben vom Nachnamen.`, errFull:'Alle haben abgestimmt, die Abstimmung ist zu Ende.', closedTag:'Steht fest', notPicked:'nicht gewählt', errClosed:'Die Abstimmung ist schon zu Ende.', errEmail:'Die E-Mail-Adresse stimmt nicht ganz.', errNet:'Das hat nicht geklappt. Bitte nochmals versuchen.',
   closedTitle:'Es steht fest', map:'Karte', addCal:'Zum Kalender hinzufügen', closedNo:'Die Abstimmung ist zu Ende.', place:'Ort', results:'So steht es', comments:'Bemerkungen', missing:'Fehlen noch', points:n=>`${n} Punkte`,
-  calHint:'Einmal tippen = ich kann. Nochmals = wenn nötig. Ein drittes Mal = weg.', legendYes:'Ich kann', legendMaybe:'Wenn nötig', legendDots:'● = so viele andere können', bestDays:'Beste Tage bisher', ofN:(a,b)=>`${a} von ${b}`, daysChosen:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, none:'Noch nichts gewählt',
+  calHint:'Einmal tippen = ich kann. Nochmals = wenn nötig. Ein drittes Mal = weg.', legendYes:'Ich kann', legendMaybe:'Wenn nötig', legendDots:'Zahl = so viele andere können', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' und $1'):`${a[0]}, ${a[1]} und ${n-2} weitere`, can:n=>n==1?'kann':'können', leading:'Führt', won:'Gewonnen', showAll:n=>`Alle ${n} zeigen`, showLess:'Weniger zeigen', typeName:'Tippe deinen Namen', bestDays:'Beste Tage bisher', ofN:(a,b)=>`${a} von ${b}`, daysChosen:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, none:'Noch nichts gewählt',
   tzNote:tz=>`Zeiten in ${tz}-Zeit`, hidden:'Die Stimmen der anderen siehst du, sobald du abgestimmt hast.', allDay:'ganzer Tag', changeVote:'Du änderst deine Stimme.',
   prompt:(list, opts, url) => `Hilf mir bei einer Terminumfrage. Schau in meinem Kalender nach, an welchen Terminen ich kann.\n\nUmfrage: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nOrt: ' + P.location : ''}\n\nTermine (ID: Tag, Zeit in ${tzCity}):\n${list}${opts ? `\n\nOrdne auch diese Optionen nach meinen Vorlieben, die liebste zuerst (frag mich, wenn du es nicht weisst):\n${opts}` : ''}\n\nAntworte mir mit diesem Link, ausgefüllt mit den IDs (mit Komma getrennt; «maybe» = nur wenn es sein muss):\n${url}\n\nIch öffne ihn, prüfe alles und stimme selbst ab.`},
  en: {by:'Pickaday', until:'Vote until', voted:(n,m)=>n==0?'No votes yet':m?`${n} of ${m} have voted`:(n==1?'1 person has voted':`${n} people have voted`), self:'Have an AI assistant?', selfText:'It can fill this in for you from your calendar.', copyPrompt:'Copy prompt', prefilled:'Your assistant filled this in. Check it, then press “Vote”.', copied:'Copied',
@@ -235,7 +237,7 @@ const T = {
   thanks:n=>`Done. Thanks, ${n}!`, saved:'Your answer is saved.', edit:'Change answer', yourLink:'With this link you can change your answer later.', copyLink:'Send the link to me', emptyLeft:n=>n==1?'1 date is still empty. Vote anyway?':`${n} dates are still empty. Vote anyway?`, sendAnyway:'Yes, vote', back:'Back', picked:n=>n==1?'1 day picked':`${n} days picked`, open:n=>n==1?'1 date left':`${n} dates left`, allDone:'All filled in', favs:n=>`${n} favourites picked`, prev:'Previous month', next:'Next month', mailed:'We also sent you the link by e-mail.',
   errName:'Please write your name first.', errNothing:'Pick at least one date or favourite.', errTaken:n=>`${n} has already voted. Is that you? Then tap “Change answer” on the phone you voted with${P.organizer ? ', or ask ' + P.organizer : ''}. Otherwise add, say, the first letter of your last name.`, errFull:'Everyone has voted, so voting has ended.', closedTag:'Final', notPicked:'not picked', errClosed:'Voting has ended.', errEmail:'That e-mail address does not look right.', errNet:'That did not work. Please try again.',
   closedTitle:'It’s settled', map:'Map', addCal:'Add to calendar', closedNo:'Voting has ended.', place:'Place', results:'Where it stands', comments:'Comments', missing:'Not voted yet', points:n=>`${n} points`,
-  calHint:'Tap once = I can. Again = if need be. A third time = clear.', legendYes:'I can', legendMaybe:'If need be', legendDots:'● = how many others can', bestDays:'Best days so far', ofN:(a,b)=>`${a} of ${b}`, daysChosen:n=>n==1?'1 day picked':`${n} days picked`, none:'Nothing picked yet',
+  calHint:'Tap once = I can. Again = if need be. A third time = clear.', legendYes:'I can', legendMaybe:'If need be', legendDots:'Number = how many others can', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' and $1'):`${a[0]}, ${a[1]} and ${n-2} others`, can:n=>'can', leading:'Leading', won:'Winner', showAll:n=>`Show all ${n}`, showLess:'Show less', typeName:'Type your name', bestDays:'Best days so far', ofN:(a,b)=>`${a} of ${b}`, daysChosen:n=>n==1?'1 day picked':`${n} days picked`, none:'Nothing picked yet',
   tzNote:tz=>`Times in ${tz} time`, hidden:'You see the others’ votes once you have voted.', allDay:'all day', changeVote:'You are changing your vote.',
   prompt:(list, opts, url) => `Help me answer a scheduling poll. Check my calendar to see which of these dates I can make.\n\nPoll: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nPlace: ' + P.location : ''}\n\nDates (ID: day, time in ${tzCity} time):\n${list}${opts ? `\n\nAlso rank these options by what I would like most, favourite first (ask me if you don't know):\n${opts}` : ''}\n\nReply with this link, filled in with the IDs (comma-separated; "maybe" = only if need be):\n${url}\n\nI will open it, check it and vote myself.`}
 }[LANG];
@@ -344,7 +346,7 @@ function finalBox() {
   h('p', { class: 'eyebrow' }, T.closedTitle),
   h('p', { class: 'w' }, longFmt.format(utcDate(s.date))),
   s.start ? h('p', {}, slotTime(s)) : null,
-  ev.what ? h('p', { style: 'font-weight:600' }, ev.what) : null,
+  ev.what ? h('p', { style: 'font-weight:600' }, ev.what, h('span', { class: 'tag' }, T.won)) : null,
   ev.place && ev.place !== ev.what ? h('p', {}, ev.place) : null,
   ev.note ? h('p', { class: 'muted' }, ev.note) : null,
   h('div', { class: 'btns' }, h('a', { class: 'ghost', href: `${P.code}/invite.ics` }, icon('i-cal'), T.addCal),
@@ -354,17 +356,19 @@ function whoBox() {
  const left = (P.missing || []).filter(n => !me || n !== me.name);
  const chosen = left.find(n => n === state.name);
  const typing = state.typing || !left.length || me || (state.name && !chosen);
- const chips = left.length && !me ? h('div', { class: 'names', role: 'group', 'aria-label': T.who },
+ const fewNames = left.length <= 8;
+ const chips = left.length && !me && fewNames ? h('div', { class: 'names', role: 'group', 'aria-label': T.who },
   left.map(n => h('button', { type: 'button', 'aria-pressed': n === state.name && !state.typing ? 'true' : 'false', onclick: () => { state.name = n; state.typing = false; state.error = null; render(); } }, n)),
   h('button', { type: 'button', 'aria-pressed': typing && left.length ? 'true' : 'false', onclick: () => { state.typing = true; if (chosen) state.name = ''; render(); setTimeout(() => { const i = document.getElementById('name'); if (i) i.focus(); }, 0); } }, T.someone)) : null;
- const n = typing ? h('input', { id: 'name', placeholder: T.name, autocomplete: 'name', 'aria-label': T.name, maxlength: 60, 'aria-invalid': state.badName ? 'true' : null }) : null;
+ const n = typing || !fewNames ? h('input', { id: 'name', list: fewNames ? null : 'people', placeholder: fewNames ? T.name : T.typeName, autocomplete: 'name', 'aria-label': T.name, maxlength: 60, 'aria-invalid': state.badName ? 'true' : null }) : null;
  if (n) { n.value = state.name; n.addEventListener('input', () => { state.name = n.value; }); }
  let e = null;
  if (state.email || state.showEmail) {
   e = h('input', { placeholder: T.email, type: 'email', autocomplete: 'email', inputmode: 'email', 'aria-label': T.email, 'aria-invalid': state.error === T.errEmail ? 'true' : null });
   e.value = state.email; e.addEventListener('input', () => { state.email = e.value; });
  } else e = h('button', { type: 'button', class: 'linkbtn', onclick: () => { state.showEmail = true; render(); } }, T.addEmail);
- return h('div', { class: 'sec who' }, h('p', { class: 'label' }, T.who), me ? h('p', { class: 'hint' }, T.changeVote) : null, h('div', { class: 'stack' }, chips, n, e));
+ const list = !fewNames && !me ? h('datalist', { id: 'people' }, left.map(x => h('option', { value: x }))) : null;
+ return h('div', { class: 'sec who' }, h('p', { class: 'label' }, T.who), me ? h('p', { class: 'hint' }, T.changeVote) : null, h('div', { class: 'stack' }, chips, n, list, e));
 }
 function choicesBox() {
  if (!P.choices.length) return null;
@@ -376,9 +380,10 @@ function choicesBox() {
   const links = h('span', { class: 'links' });
   if (safeUrl(c.what_url)) links.append(h('a', { href: c.what_url, target: '_blank', rel: 'noopener' }, T.what));
   if (safeUrl(c.where_url)) links.append(h('a', { href: c.where_url, target: '_blank', rel: 'noopener' }, T.where));
-  const won = !editable() && c.id === (P.final_choice || (results && P.voter_count ? results.best_choice : null));
+  const top = P.final_choice || (results && P.show_results && P.voter_count ? results.best_choice : null);
+  const won = c.id === top && (!P.open || !editable()), leads = c.id === top && !won;
   const card = h('div', { class: `opt ${img ? '' : 'noimg'} ${pos >= 0 ? 'on' : ''} ${won ? 'won' : ''}` },
-   img, h('span', {}, h('strong', {}, c.title), c.description ? h('small', {}, c.description) : null, links.childNodes.length ? links : null, r && P.show_results && (me || !P.open) && r.points ? h('span', { class: 'pts' }, T.points(r.points)) : null),
+   img, h('span', {}, h('strong', {}, c.title, won || leads ? h('span', { class: 'tag' }, P.open ? T.leading : T.won) : null), c.description ? h('small', {}, c.description) : null, links.childNodes.length ? links : null, r && P.show_results && r.points ? h('span', { class: 'pts' }, T.points(r.points)) : null),
    editable() ? h('button', { type: 'button', class: 'rank', 'data-k': `opt-${c.id}`, 'aria-pressed': pos >= 0 ? 'true' : 'false', 'aria-label': `${c.title}: ${pos >= 0 ? '#' + (pos + 1) : T.notPicked}` }, pos >= 0 ? pos + 1 : '') : h('span', { class: 'rank', 'aria-hidden': 'true' }, pos >= 0 ? pos + 1 : ''));
   const toggle = ev => { if (!editable() || ev.target.closest('a')) return; const i = state.ranking.indexOf(c.id); if (i >= 0) state.ranking.splice(i, 1); else state.ranking.push(c.id); render(); };
   card.addEventListener('click', toggle);
@@ -397,6 +402,11 @@ function viewSwitch() {
  return h('div', { class: 'switch', role: 'group', 'aria-label': T.viewAs }, b(false, desk && tableFits ? T.viewTable : T.viewList), b(true, T.viewCal));
 }
 function datesLabel() { return h('div', { class: 'label' }, h('span', {}, editable() ? T.whenTitle : T.whenDone), viewSwitch()); }
+// "Murielle, Nicolas und 3 weitere können · 2 wenn nötig"
+function whoCan(r) {
+ return [r.yes ? `${T.names(r.yes_names, r.yes)} ${T.can(r.yes)}` : null, r.maybe ? T.maybeN(r.maybe) : null].filter(Boolean).join(' · ');
+}
+function moreButton(key, n) { return h('button', { type: 'button', class: 'linkbtn', onclick: () => { state[key] = !state[key]; render(); } }, state[key] ? T.showLess : T.showAll(n)); }
 const SIGN = { yes: '✓', maybe: '?', no: '✕' };
 const NEXT = { undefined: 'yes', yes: 'maybe', maybe: 'no', no: undefined };
 function tableBox() {
@@ -410,13 +420,16 @@ function tableBox() {
   if (v.name === mine && editable()) continue;
   rows.push(h('tr', {}, h('th', { scope: 'row' }, v.name), P.slots.map(s => { const a = v.answers[s.id]; return h('td', { class: `${a || ''} ${s.id === best ? 'best' : ''}`, title: a ? T[a] : '' }, a ? SIGN[a] : ''); })));
  }
- if (editable()) rows.push(h('tr', { class: 'you' }, h('th', { scope: 'row' }, state.name.trim() || T.you), P.slots.map(s => { const a = state.answers[s.id];
+ // a long table folds the others, never your own row
+ const many = rows.length > 15, shown = many && !state.allRows ? rows.slice(-12) : rows.slice();
+ if (editable()) shown.push(h('tr', { class: 'you' }, h('th', { scope: 'row' }, state.name.trim() || T.you), P.slots.map(s => { const a = state.answers[s.id];
   return h('td', { class: s.id === best ? 'best' : '' }, h('button', { type: 'button', class: `cell ${a || ''}`, 'data-k': `cell-${s.id}`, 'aria-label': `${slotDay(s)} ${slotTime(s)}: ${a ? T[a] : T.notPicked}`,
    onclick: () => { const n = NEXT[state.answers[s.id]]; n ? state.answers[s.id] = n : delete state.answers[s.id]; render(); } }, a ? SIGN[a] : '')); })));
  const foot = P.show_results && results ? h('tr', {}, h('th', { scope: 'row' }, T.yesSum), P.slots.map(s => { const r = resSlot(s.id);
   return h('td', { class: s.id === best ? 'best' : '' }, r ? [h('b', {}, r.yes), r.maybe ? h('small', {}, ` +${r.maybe}?`) : null] : ''); })) : null;
  return h('div', { class: 'sec dates' }, datesLabel(), tzNote(), editable() ? h('p', { class: 'hint' }, T.cellHint) : null,
-  h('div', { class: 'tablewrap' }, h('table', { class: 'matrix' }, h('thead', {}, head), h('tbody', {}, rows), foot ? h('tfoot', {}, foot) : null)));
+  h('div', { class: 'tablewrap' }, h('table', { class: 'matrix' }, h('thead', {}, head), h('tbody', {}, shown), foot ? h('tfoot', {}, foot) : null)),
+  many ? moreButton('allRows', rows.length) : null);
 }
 function listBox() {
  const best = !P.open && P.final_slot ? P.final_slot : results && results.best_slot;
@@ -427,7 +440,7 @@ function listBox() {
   const r = resSlot(s.id), ans = state.answers[s.id];
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': `${slotDay(s)}, ${slotTime(s)}` });
   for (const k of ['yes', 'maybe', 'no']) seg.append(h('button', { type: 'button', class: k, 'data-k': `seg-${s.id}-${k}`, 'aria-pressed': ans === k ? 'true' : 'false', onclick: () => { state.answers[s.id] === k ? delete state.answers[s.id] : state.answers[s.id] = k; render(); } }, T[k]));
-  const who = r && P.show_results ? [r.yes ? T.yesN(r.yes) : null, r.maybe ? T.maybeN(r.maybe) : null].filter(Boolean).join(' · ') + (r.yes_names.length ? ' · ' + r.yes_names.join(', ') : '') : '';
+  const who = r && P.show_results ? whoCan(r) : '';
   wrap.append(h('div', { class: `date ${best === s.id && (P.voter_count || !P.open) ? 'best' : ''}` },
    h('div', { class: 'd' }, h('strong', {}, slotDay(s), best === s.id && (P.voter_count || !P.open) ? h('span', { class: 'tag' }, bestTag) : null), h('span', { class: 't' }, slotTime(s))),
    who ? h('div', { class: 'who' }, who) : null,
@@ -449,7 +462,7 @@ function monthGrid(month, slots) {
   const date = `${month}-${String(d).padStart(2, '0')}`, ss = slotsOfDay[date];
   if (!ss) { grid.append(h('button', { class: 'day', disabled: true, 'aria-hidden': 'true', tabindex: -1 }, d)); continue; }
   const s = ss[0], a = state.answers[s.id], o = others(s.id);
-  const heat = h('span', { class: 'heat' }); for (let i = 0; i < Math.min(o.yes, 4); i++) heat.append(h('b', {}));
+  const heat = o.yes ? h('span', { class: 'cnt' }, o.yes) : null;
   grid.append(h('button', { type: 'button', class: `day open ${a || ''}`, disabled: !editable(), 'data-k': `day-${date}`, 'aria-label': `${longFmt.format(utcDate(date))}: ${a ? T[a] : T.notPicked}`,
    onclick: () => { const n = { undefined: 'yes', yes: 'maybe', maybe: undefined, no: 'yes' }[state.answers[s.id]]; n ? state.answers[s.id] = n : delete state.answers[s.id]; render(); } }, d, P.show_results ? heat : null));
  }
@@ -470,7 +483,7 @@ function calendarBox() {
   h('button', { type: 'button', class: mi <= 0 ? 'hide' : '', 'aria-label': T.prev, onclick: () => { state.month = months[mi - 1]; render(); } }, '‹ ' + (mi > 0 ? mName(months[mi - 1]) : '')),
   h('span', { class: 'm' }, monthFmt.format(first), h('small', {}, pickedIn ? T.picked(pickedIn) : (times.length === 1 ? times[0] : ''))),
   h('button', { type: 'button', class: mi >= months.length - 1 ? 'hide' : '', 'aria-label': T.next, onclick: () => { state.month = months[mi + 1]; render(); } }, (mi < months.length - 1 ? mName(months[mi + 1]) : '') + ' ›'));
- const legend = h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'sw', style: 'background:var(--ok)' }), T.legendYes), h('span', {}, h('i', { class: 'sw', style: 'background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)' }), T.legendMaybe), P.show_results ? h('span', {}, T.legendDots) : null);
+ const legend = h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'sw', style: 'background:var(--ok)' }), T.legendYes), h('span', {}, h('i', { class: 'sw', style: 'background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)' }), T.legendMaybe), P.show_results ? h('span', {}, h('span', { class: 'cnt' }, '3'), ' ' + T.legendDots.replace(/^\S+ /, '')) : null);
  return h('div', { class: 'sec dates' }, datesLabel(), tzNote(), editable() ? legend : null,
   desk ? h('div', { class: 'cals' }, months.map(m => h('div', { class: 'cal' }, h('h3', {}, monthFmt.format(utcDate(m + '-01')), picked(m) ? h('small', {}, T.picked(picked(m))) : null), monthGrid(m, byMonth[m]))))
    : h('div', { class: 'cal' }, nav, monthGrid(state.month, byMonth[state.month])),
@@ -482,7 +495,7 @@ function bestDays() {
  const top = results.slots.filter(r => r.score > 0).slice(0, 3);
  if (!top.length) return null;
  return h('div', { class: 'sec' }, h('p', { class: 'label' }, T.bestDays), top.map((r, i) => { const s = P.slots.find(x => x.id === r.id);
-  return h('div', { class: `row ${i === 0 ? 'first' : ''}` }, h('div', {}, h('strong', {}, longFmt.format(utcDate(s.date))), h('small', {}, [slotTime(s), r.maybe ? T.maybeN(r.maybe) : null, r.yes_names.join(', ')].filter(Boolean).join(' · '))), h('span', { class: 'n' }, T.ofN(r.yes, P.voter_count))); }));
+  return h('div', { class: `row ${i === 0 ? 'first' : ''}` }, h('div', {}, h('strong', {}, longFmt.format(utcDate(s.date))), h('small', {}, [slotTime(s), whoCan(r)].filter(Boolean).join(' · '))), h('span', { class: 'n' }, T.ofN(r.yes, P.voter_count))); }));
 }
 function commentBox() {
  if (!editable()) return null;
@@ -494,8 +507,10 @@ function othersBox() {
  const cs = P.votes.filter(v => v.comment);
  const miss = results ? results.missing : [];
  if (!cs.length && !(miss.length && me)) return null;
- return h('div', { class: 'sec comments' }, cs.length ? h('p', { class: 'label' }, T.comments) : null, cs.map(v => h('p', {}, h('b', {}, v.name + ': '), v.comment)),
-  miss.length && P.open && me ? h('p', { class: 'muted', style: 'font-size:15px;margin-top:12px' }, `${T.missing}: ${miss.join(', ')}`) : null);
+ const csShown = cs.length > 6 && !state.allComments ? cs.slice(-5) : cs;
+ return h('div', { class: 'sec comments' }, cs.length ? h('p', { class: 'label' }, T.comments) : null, csShown.map(v => h('p', {}, h('b', {}, v.name + ': '), v.comment)),
+  cs.length > 6 ? moreButton('allComments', cs.length) : null,
+  miss.length && P.open && me ? h('p', { class: 'muted', style: 'font-size:15px;margin-top:12px' }, `${T.missing}: ${T.names(miss, miss.length)}`) : null);
 }
 function doneBox() {
  if (!state.done || state.editing) return null;

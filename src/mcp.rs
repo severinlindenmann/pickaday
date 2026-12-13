@@ -81,6 +81,7 @@ fn tools() -> Value {
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 struct DateIn {
+    #[serde(deserialize_with = "real_date")]
     date: NaiveDate,
     start: Option<String>,
     end: Option<String>,
@@ -89,7 +90,9 @@ struct DateIn {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RangeIn {
+    #[serde(deserialize_with = "real_date")]
     from: NaiveDate,
+    #[serde(deserialize_with = "real_date")]
     to: NaiveDate,
     #[serde(default)]
     weekdays: Vec<String>,
@@ -194,6 +197,12 @@ fn choices_in(list: &[ChoiceIn], existing: &[Choice]) -> Result<Vec<Choice>, Str
             })
         })
         .collect()
+}
+
+/// A date as YYYY-MM-DD, with a message that names the wrong one ("2027-02-30").
+fn real_date<'de, D: serde::Deserializer<'de>>(d: D) -> Result<NaiveDate, D::Error> {
+    let s = String::deserialize(d)?;
+    NaiveDate::parse_from_str(&s, "%Y-%m-%d").map_err(|_| serde::de::Error::custom(format!("'{s}' is not a real date (YYYY-MM-DD)")))
 }
 
 fn dates_in(list: &[DateIn]) -> Vec<Slot> {
@@ -458,7 +467,10 @@ async fn close(app: &App, args: Value, now: DateTime<Utc>) -> Result<Value, Stri
     if let Some(s) = &i.start {
         crate::model::parse_hhmm(s).map_err(|e| format!("start: {e}"))?;
         if let Some(e) = &i.end {
-            crate::model::parse_hhmm(e).map_err(|e| format!("end: {e}"))?;
+            let end = crate::model::parse_hhmm(e).map_err(|e| format!("end: {e}"))?;
+            if end <= crate::model::parse_hhmm(s)? {
+                return Err(format!("the end {e} is not after the start {s}"));
+            }
         }
         p.final_start = Some(s.clone());
         p.final_end = i.end.clone();

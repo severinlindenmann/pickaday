@@ -426,9 +426,11 @@ pub fn settle_slots(slots: &mut Vec<Slot>) -> Result<(), String> {
             parse_hhmm(t)?;
         }
         if let Some(t) = &s.end {
-            parse_hhmm(t)?;
-            if s.start.is_none() {
-                return Err(format!("{}: an end time needs a start time", s.date));
+            let end = parse_hhmm(t)?;
+            match &s.start {
+                None => return Err(format!("{}: an end time needs a start time", s.date)),
+                Some(st) if end <= parse_hhmm(st)? => return Err(format!("{}: the end {t} is not after the start {st}", s.date)),
+                _ => {}
             }
         }
         s.id = match &s.start {
