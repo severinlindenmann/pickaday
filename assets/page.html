@@ -107,6 +107,9 @@ textarea{font-size:18px;min-height:64px;resize:vertical}
 .row small{font-size:14px;color:var(--muted)}
 .row .n{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .opt.noimg{grid-template-columns:1fr 60px;min-height:80px}
+/* looking only (closed, or the results): no empty circles to tap, the winner gets the red edge */
+span.rank:empty{visibility:hidden}
+.opt.won{border-left:3px solid var(--accent)}
 .names{display:flex;flex-wrap:wrap;gap:8px}
 .names button{min-height:58px;padding:0 22px;border-radius:999px;border:2px solid var(--line-strong);background:var(--bg);font-size:20px}
 .names button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:600}
@@ -371,7 +374,8 @@ function choicesBox() {
   const links = h('span', { class: 'links' });
   if (safeUrl(c.what_url)) links.append(h('a', { href: c.what_url, target: '_blank', rel: 'noopener' }, T.what));
   if (safeUrl(c.where_url)) links.append(h('a', { href: c.where_url, target: '_blank', rel: 'noopener' }, T.where));
-  const card = h('div', { class: `opt ${img ? '' : 'noimg'} ${pos >= 0 ? 'on' : ''}` },
+  const won = !editable() && c.id === (P.final_choice || (results && P.voter_count ? results.best_choice : null));
+  const card = h('div', { class: `opt ${img ? '' : 'noimg'} ${pos >= 0 ? 'on' : ''} ${won ? 'won' : ''}` },
    img, h('span', {}, h('strong', {}, c.title), c.description ? h('small', {}, c.description) : null, links.childNodes.length ? links : null, r && P.show_results && (me || !P.open) && r.points ? h('span', { class: 'pts' }, T.points(r.points)) : null),
    editable() ? h('button', { type: 'button', class: 'rank', 'data-k': `opt-${c.id}`, 'aria-pressed': pos >= 0 ? 'true' : 'false', 'aria-label': `${c.title}: ${pos >= 0 ? '#' + (pos + 1) : T.notPicked}` }, pos >= 0 ? pos + 1 : '') : h('span', { class: 'rank', 'aria-hidden': 'true' }, pos >= 0 ? pos + 1 : ''));
   const toggle = ev => { if (!editable() || ev.target.closest('a')) return; const i = state.ranking.indexOf(c.id); if (i >= 0) state.ranking.splice(i, 1); else state.ranking.push(c.id); render(); };
