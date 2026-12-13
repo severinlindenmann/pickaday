@@ -190,7 +190,7 @@ input:focus-visible,textarea:focus-visible{outline-color:var(--text)}
  .seg button::before{font-size:17px}
  .cals .cal{padding:8px}
  .cals .cal h3{font-size:16px;margin:2px 4px 8px}
- .cals .day{min-height:34px;font-size:15px;border-radius:6px}
+ .cals .day{min-height:42px;font-size:15px;border-radius:6px;gap:1px}
  .cals .wd{font-size:12px;padding:2px 0}
  .switch button{min-height:36px;font-size:15px}
  .sticky .in{max-width:1136px;flex-direction:row;align-items:center;gap:20px}
@@ -442,7 +442,7 @@ function listBox() {
   for (const k of ['yes', 'maybe', 'no']) seg.append(h('button', { type: 'button', class: k, 'data-k': `seg-${s.id}-${k}`, 'aria-pressed': ans === k ? 'true' : 'false', onclick: () => { state.answers[s.id] === k ? delete state.answers[s.id] : state.answers[s.id] = k; render(); } }, T[k]));
   const who = r && P.show_results ? whoCan(r) : '';
   wrap.append(h('div', { class: `date ${best === s.id && (P.voter_count || !P.open) ? 'best' : ''}` },
-   h('div', { class: 'd' }, h('strong', {}, slotDay(s), best === s.id && (P.voter_count || !P.open) ? h('span', { class: 'tag' }, bestTag) : null), h('span', { class: 't' }, slotTime(s))),
+   h('div', { class: 'd' }, h('strong', {}, slotDay(s), best === s.id && (P.voter_count || !P.open) ? h('span', { class: 'tag' }, bestTag) : null), h('span', { class: 't' }, slotTime(P.event && s.id === P.final_slot ? P.event.slot : s))),
    who ? h('div', { class: 'who' }, who) : null,
    r && P.show_results && r.yes + r.maybe > 0 ? h('div', { class: 'bar' }, h('i', { style: `width:${r.yes / total * 100}%` }), h('b', { style: `width:${r.maybe / total * 100}%` })) : null,
    editable() ? seg : null));
