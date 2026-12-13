@@ -406,7 +406,7 @@ function datesLabel() { return h('div', { class: 'label' }, h('span', {}, editab
 function whoCan(r) {
  return [r.yes ? `${T.names(r.yes_names, r.yes)} ${T.can(r.yes)}` : null, r.maybe ? T.maybeN(r.maybe) : null].filter(Boolean).join(' · ');
 }
-function moreButton(key, n) { return h('button', { type: 'button', class: 'linkbtn', onclick: () => { state[key] = !state[key]; render(); } }, state[key] ? T.showLess : T.showAll(n)); }
+function moreButton(flag, n) { return h('button', { type: 'button', class: 'linkbtn', onclick: () => { state[flag] = !state[flag]; render(); } }, state[flag] ? T.showLess : T.showAll(n)); }
 const SIGN = { yes: '✓', maybe: '?', no: '✕' };
 const NEXT = { undefined: 'yes', yes: 'maybe', maybe: 'no', no: undefined };
 function tableBox() {
