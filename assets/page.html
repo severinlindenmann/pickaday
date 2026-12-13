@@ -224,7 +224,7 @@ const T = {
   send:'Abstimmen', save:'Speichern', status:(r,rn,d,dn)=>[rn?`Favoriten ${r} von ${rn}`:'',dn?`Termine ${d} von ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Fertig. Danke, ${n}!`, saved:'Deine Antwort ist gespeichert.', edit:'Antwort ändern', yourLink:'Mit diesem Link kannst du deine Antwort später ändern.', copyLink:'Link an mich schicken', emptyLeft:n=>n==1?'1 Termin ist noch leer. Trotzdem abstimmen?':`${n} Termine sind noch leer. Trotzdem abstimmen?`, sendAnyway:'Ja, abstimmen', back:'Zurück', picked:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, open:n=>n==1?'Noch 1 Termin offen':`Noch ${n} Termine offen`, allDone:'Alles ausgefüllt', favs:n=>`${n} Favoriten gewählt`, prev:'Vorheriger Monat', next:'Nächster Monat', mailed:'Wir haben dir den Link auch gemailt.',
   errName:'Bitte schreib zuerst deinen Namen.', errNothing:'Wähle mindestens einen Termin oder Favoriten.', errTaken:n=>`${n} hat schon abgestimmt. Bist du das? Dann tippe auf dem Handy, mit dem du abgestimmt hast, auf «Antwort ändern»${P.organizer ? ', oder frag ' + P.organizer : ''}. Sonst ergänze z. B. den Anfangsbuchstaben vom Nachnamen.`, errFull:'Alle haben abgestimmt, die Abstimmung ist zu Ende.', closedTag:'Steht fest', notPicked:'nicht gewählt', errClosed:'Die Abstimmung ist schon zu Ende.', errEmail:'Die E-Mail-Adresse stimmt nicht ganz.', errNet:'Das hat nicht geklappt. Bitte nochmals versuchen.',
-  closedTitle:'Es steht fest', addCal:'Zum Kalender hinzufügen', closedNo:'Die Abstimmung ist zu Ende.', place:'Ort', results:'So steht es', comments:'Bemerkungen', missing:'Fehlen noch', points:n=>`${n} Punkte`,
+  closedTitle:'Es steht fest', map:'Karte', addCal:'Zum Kalender hinzufügen', closedNo:'Die Abstimmung ist zu Ende.', place:'Ort', results:'So steht es', comments:'Bemerkungen', missing:'Fehlen noch', points:n=>`${n} Punkte`,
   calHint:'Einmal tippen = ich kann. Nochmals = wenn nötig. Ein drittes Mal = weg.', legendYes:'Ich kann', legendMaybe:'Wenn nötig', legendDots:'● = so viele andere können', bestDays:'Beste Tage bisher', ofN:(a,b)=>`${a} von ${b}`, daysChosen:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, none:'Noch nichts gewählt',
   tzNote:tz=>`Zeiten in ${tz}-Zeit`, hidden:'Die Stimmen der anderen siehst du, sobald du abgestimmt hast.', allDay:'ganzer Tag', changeVote:'Du änderst deine Stimme.',
   prompt:(list, opts, url) => `Hilf mir bei einer Terminumfrage. Schau in meinem Kalender nach, an welchen Terminen ich kann.\n\nUmfrage: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nOrt: ' + P.location : ''}\n\nTermine (ID: Tag, Zeit in ${tzCity}):\n${list}${opts ? `\n\nOrdne auch diese Optionen nach meinen Vorlieben, die liebste zuerst (frag mich, wenn du es nicht weisst):\n${opts}` : ''}\n\nAntworte mir mit diesem Link, ausgefüllt mit den IDs (mit Komma getrennt; «maybe» = nur wenn es sein muss):\n${url}\n\nIch öffne ihn, prüfe alles und stimme selbst ab.`},
@@ -234,7 +234,7 @@ const T = {
   send:'Vote', save:'Save', status:(r,rn,d,dn)=>[rn?`Favourites ${r} of ${rn}`:'',dn?`Dates ${d} of ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Done. Thanks, ${n}!`, saved:'Your answer is saved.', edit:'Change answer', yourLink:'With this link you can change your answer later.', copyLink:'Send the link to me', emptyLeft:n=>n==1?'1 date is still empty. Vote anyway?':`${n} dates are still empty. Vote anyway?`, sendAnyway:'Yes, vote', back:'Back', picked:n=>n==1?'1 day picked':`${n} days picked`, open:n=>n==1?'1 date left':`${n} dates left`, allDone:'All filled in', favs:n=>`${n} favourites picked`, prev:'Previous month', next:'Next month', mailed:'We also sent you the link by e-mail.',
   errName:'Please write your name first.', errNothing:'Pick at least one date or favourite.', errTaken:n=>`${n} has already voted. Is that you? Then tap “Change answer” on the phone you voted with${P.organizer ? ', or ask ' + P.organizer : ''}. Otherwise add, say, the first letter of your last name.`, errFull:'Everyone has voted, so voting has ended.', closedTag:'Final', notPicked:'not picked', errClosed:'Voting has ended.', errEmail:'That e-mail address does not look right.', errNet:'That did not work. Please try again.',
-  closedTitle:'It’s settled', addCal:'Add to calendar', closedNo:'Voting has ended.', place:'Place', results:'Where it stands', comments:'Comments', missing:'Not voted yet', points:n=>`${n} points`,
+  closedTitle:'It’s settled', map:'Map', addCal:'Add to calendar', closedNo:'Voting has ended.', place:'Place', results:'Where it stands', comments:'Comments', missing:'Not voted yet', points:n=>`${n} points`,
   calHint:'Tap once = I can. Again = if need be. A third time = clear.', legendYes:'I can', legendMaybe:'If need be', legendDots:'● = how many others can', bestDays:'Best days so far', ofN:(a,b)=>`${a} of ${b}`, daysChosen:n=>n==1?'1 day picked':`${n} days picked`, none:'Nothing picked yet',
   tzNote:tz=>`Times in ${tz} time`, hidden:'You see the others’ votes once you have voted.', allDay:'all day', changeVote:'You are changing your vote.',
   prompt:(list, opts, url) => `Help me answer a scheduling poll. Check my calendar to see which of these dates I can make.\n\nPoll: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nPlace: ' + P.location : ''}\n\nDates (ID: day, time in ${tzCity} time):\n${list}${opts ? `\n\nAlso rank these options by what I would like most, favourite first (ask me if you don't know):\n${opts}` : ''}\n\nReply with this link, filled in with the IDs (comma-separated; "maybe" = only if need be):\n${url}\n\nI will open it, check it and vote myself.`}
@@ -337,16 +337,18 @@ function agentBox() {
 }
 function finalBox() {
  if (P.open) return null;
- const slot = P.slots.find(s => s.id === P.final_slot), ch = P.choices.find(c => c.id === P.final_choice);
- if (!slot && !ch) return h('div', { class: 'final' }, h('p', { class: 'eyebrow' }, T.closedTitle), h('p', {}, T.closedNo));
+ const ev = P.event;
+ if (!ev) return h('div', { class: 'final' }, h('p', { class: 'eyebrow' }, T.closedTitle), h('p', {}, T.closedNo));
+ const s = ev.slot;
  return h('div', { class: 'final' },
   h('p', { class: 'eyebrow' }, T.closedTitle),
-  slot ? h('p', { class: 'w' }, longFmt.format(utcDate(slot.date))) : null,
-  slot && slot.start ? h('p', {}, slotTime(slot)) : null,
-  ch ? h('p', { style: 'font-weight:600' }, ch.title) : null,
-  P.location ? h('p', { class: 'muted' }, P.location) : null,
-  h('div', { class: 'btns' }, slot ? h('a', { class: 'ghost', href: `${P.code}/invite.ics` }, icon('i-cal'), T.addCal) : null,
-   ch && safeUrl(ch.where_url) ? h('a', { class: 'ghost', href: ch.where_url, target: '_blank', rel: 'noopener' }, icon('i-pin'), T.where) : null));
+  h('p', { class: 'w' }, longFmt.format(utcDate(s.date))),
+  s.start ? h('p', {}, slotTime(s)) : null,
+  ev.what ? h('p', { style: 'font-weight:600' }, ev.what) : null,
+  ev.place && ev.place !== ev.what ? h('p', {}, ev.place) : null,
+  ev.note ? h('p', { class: 'muted' }, ev.note) : null,
+  h('div', { class: 'btns' }, h('a', { class: 'ghost', href: `${P.code}/invite.ics` }, icon('i-cal'), T.addCal),
+   safeUrl(ev.map_url) ? h('a', { class: 'ghost', href: ev.map_url, target: '_blank', rel: 'noopener' }, icon('i-pin'), T.map) : null));
 }
 function whoBox() {
  const left = (P.missing || []).filter(n => !me || n !== me.name);

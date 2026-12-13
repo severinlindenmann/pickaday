@@ -45,11 +45,11 @@ cargo run   # http://127.0.0.1:8000
 
 | Tool | What |
 |---|---|
-| `create_poll` | Title, description, `lang` (de/en), `timezone`, `deadline`, `max_voters`, `location`, `organizer`, `expected` people, `hide_results`, `view` (`auto`, `list` or `calendar`: what voters see first), `webhook_url`, and `dates`, a `range` and/or `choices` |
+| `create_poll` | Title, description, `lang` (de/en), `timezone`, `deadline`, `max_voters`, `location`, `organizer`, `expected` people, `hide_results`, `hold_invites` (wait for close_poll before invites go out), `view` (`auto`, `list` or `calendar`: what voters see first), `webhook_url`, and `dates`, a `range` and/or `choices` |
 | `get_poll` | Everything incl. votes and results (best first) |
 | `list_polls` | All polls |
 | `update_poll` | Change fields, `add_dates`/`remove_dates`, `add_choices`/`remove_choices`, `reopen` |
-| `close_poll` | End now, optionally name `final_date`/`final_choice`; sends the invites |
+| `close_poll` | End now, optionally name `final_date`/`final_choice`, the exact `start`/`end`, the `location` (a Google Maps link is made from it, or give `location_url`) and a `note`; sends the invites with all of it |
 | `delete_poll` | Gone for good |
 
 Add it to your agent as an HTTP MCP server with that header (in Claude Code: `claude mcp add --transport http pickaday <url>/mcp --header ...`).

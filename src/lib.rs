@@ -60,16 +60,15 @@ impl App {
         let was_closed = poll.closed.is_some();
         poll.close(now);
         if send_invites && !poll.invites_sent {
-            if let Some(slot) = poll.final_slot.as_deref().and_then(|id| poll.slot(id)).cloned() {
-                let choice = poll.final_choice.as_deref().and_then(|id| poll.choice(id)).cloned();
+            if let Some(ev) = poll.event() {
                 let organizer = self.mailer.from_address();
                 for (name, email) in invite_list(poll) {
                     let link = match poll.votes.iter().find(|v| v.email.as_deref() == Some(email.as_str())) {
                         Some(v) => self.personal_link(&poll.code, &v.token),
                         None => self.link(&poll.code),
                     };
-                    let ics = mail::ics(poll, &slot, choice.as_ref(), &link, &organizer, Some((&name, &email)));
-                    let (subject, text) = mail::invite_mail(poll, &name, &slot, choice.as_ref(), &link);
+                    let ics = mail::ics(poll, &ev, &link, &organizer, Some((&name, &email)));
+                    let (subject, text) = mail::invite_mail(poll, &name, &ev, &link);
                     self.send_mail(email, subject, text, Some(ics));
                 }
                 poll.invites_sent = true;
@@ -90,7 +89,8 @@ impl App {
             {
                 let p = st.polls.get_mut(&code).unwrap();
                 if p.closed.is_none() && !p.is_open(now) {
-                    self.finalize(p, now, true);
+                    let send = !p.hold_invites;
+                    self.finalize(p, now, send);
                     changed = true;
                 }
                 let last = p.slots.iter().map(|s| s.date).max();

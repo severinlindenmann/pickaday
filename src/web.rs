@@ -240,9 +240,8 @@ async fn invite(State(app): State<Arc<App>>, Path(code): Path<String>) -> Respon
     let code = code.to_uppercase();
     let st = app.store.lock().await;
     let Some(p) = st.polls.get(&code) else { return err(StatusCode::NOT_FOUND, "not_found") };
-    let Some(slot) = p.final_slot.as_deref().and_then(|id| p.slot(id)) else { return err(StatusCode::NOT_FOUND, "no_final_date") };
-    let choice = p.final_choice.as_deref().and_then(|id| p.choice(id));
-    let ics = crate::mail::ics(p, slot, choice, &app.link(&code), &app.mailer.from_address(), None);
+    let Some(ev) = p.event() else { return err(StatusCode::NOT_FOUND, "no_final_date") };
+    let ics = crate::mail::ics(p, &ev, &app.link(&code), &app.mailer.from_address(), None);
     (
         [
             (header::CONTENT_TYPE, "text/calendar; charset=utf-8".to_string()),

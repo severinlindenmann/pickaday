@@ -309,3 +309,25 @@ async fn the_poll_sets_which_view_voters_see_first() {
     let e = tool(&app, "update_poll", json!({"code": code, "view": "grid"})).await.unwrap_err();
     assert!(e.contains("auto, list or calendar"), "{e}");
 }
+
+#[tokio::test]
+async fn invites_can_wait_for_the_final_details() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Zvieri", "hold_invites": true, "deadline": "2020-01-01T00:00:00Z",
+        "dates": [{"date": "2027-05-15", "start": "15:00", "end": "17:00"}]})).await.unwrap();
+    let code = p["code"].as_str().unwrap().to_string();
+    app.tick(chrono::Utc::now()).await;
+    {
+        let st = app.store.lock().await;
+        assert!(st.polls[&code].closed.is_some() && !st.polls[&code].invites_sent, "closed, invites held");
+    }
+    let r = tool(&app, "close_poll", json!({"code": code, "final_date": "2027-05-15T15:00", "start": "15:30", "end": "17:30", "location": "Bahnhofstrasse 1, Zürich", "note": "Bring Kuchen"})).await.unwrap();
+    assert_eq!(r["invites_sent"], true);
+    assert_eq!(r["event"]["slot"]["start"], "15:30");
+    assert_eq!(r["event"]["place"], "Bahnhofstrasse 1, Zürich");
+    assert!(r["event"]["map_url"].as_str().unwrap().starts_with("https://www.google.com/maps/search/"));
+    let (_, ics) = send(&app, Request::get(format!("/{code}/invite.ics")).body(Body::empty()).unwrap()).await;
+    assert!(ics.contains("DTSTART:20270515T133000Z") && ics.contains("Info: Bring Kuchen"), "{ics}");
+    let e = tool(&app, "close_poll", json!({"code": code, "start": "25:00"})).await.unwrap_err();
+    assert!(e.contains("start"), "{e}");
+}

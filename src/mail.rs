@@ -1,7 +1,7 @@
 //! Outgoing mail (personal link, final invite with an .ics) and the calendar file itself.
 //! PICKADAY_SMTP_URL set: sent over SMTP (smtps://user:pass@host:465). Not set: written to the log only.
 
-use crate::model::{Choice, Poll, Slot};
+use crate::model::{Event, Poll, Slot};
 use chrono::{Duration, NaiveDateTime, TimeZone, Utc};
 use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart, header::ContentType};
 use lettre::{Message, SmtpTransport, Transport};
@@ -89,19 +89,14 @@ fn utc(poll: &Poll, date: chrono::NaiveDate, hhmm: &str) -> String {
     at.format("%Y%m%dT%H%M%SZ").to_string()
 }
 
-/// One VEVENT for the final date. `attendee` makes it an invite people can accept.
-pub fn ics(poll: &Poll, slot: &Slot, choice: Option<&Choice>, link: &str, organizer: &str, attendee: Option<(&str, &str)>) -> String {
-    let summary = match choice {
-        Some(c) => format!("{} · {}", poll.title, c.title),
+/// One VEVENT for the settled event. `attendee` makes it an invite people can accept.
+pub fn ics(poll: &Poll, ev: &Event, link: &str, organizer: &str, attendee: Option<(&str, &str)>) -> String {
+    let slot = &ev.slot;
+    let summary = match &ev.what {
+        Some(w) => format!("{} · {w}", poll.title),
         None => poll.title.clone(),
     };
-    let mut desc = poll.description.clone();
-    if let Some(c) = choice {
-        for u in [&c.what_url, &c.where_url].into_iter().flatten() {
-            desc.push_str(&format!("\n{u}"));
-        }
-    }
-    desc.push_str(&format!("\n\n{link}"));
+    let desc = format!("{}\n\n{link}", summary_text(poll, ev));
     let (start, end) = match &slot.start {
         Some(s) => {
             let dtstart = format!("DTSTART:{}", utc(poll, slot.date, s));
@@ -138,8 +133,8 @@ pub fn ics(poll: &Poll, slot: &Slot, choice: Option<&Choice>, link: &str, organi
         "STATUS:CONFIRMED".into(),
         format!("ORGANIZER;CN=Pickaday:mailto:{organizer}"),
     ];
-    if let Some(loc) = &poll.location {
-        lines.push(format!("LOCATION:{}", esc(loc)));
+    if let Some(place) = &ev.place {
+        lines.push(format!("LOCATION:{}", esc(place)));
     }
     if let Some((name, email)) = attendee {
         lines.push(format!("ATTENDEE;CN=\"{}\";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:{email}", name.replace('"', "'")));
@@ -184,19 +179,46 @@ pub fn personal_link_mail(poll: &Poll, name: &str, link: &str) -> (String, Strin
     }
 }
 
-pub fn invite_mail(poll: &Poll, name: &str, slot: &Slot, choice: Option<&Choice>, link: &str) -> (String, String) {
-    let when = when_text(poll, slot);
-    let what = choice.map(|c| format!("\n{}", c.title)).unwrap_or_default();
-    let place = poll.location.as_ref().map(|l| format!("\n{l}")).unwrap_or_default();
+/// The facts of the event, one per line: what, when, where, map, note, links. Used in the mail and the calendar entry.
+pub fn summary_text(poll: &Poll, ev: &Event) -> String {
+    let de = de(poll);
+    let label = |d: &'static str, e: &'static str| if de { d } else { e };
+    let what = match &ev.what {
+        Some(w) => format!("{} · {w}", poll.title),
+        None => poll.title.clone(),
+    };
+    let mut lines = vec![format!("{} {what}", label("Was:", "What:")), format!("{} {}", label("Wann:", "When:"), when_text(poll, &ev.slot))];
+    if let Some(p) = &ev.place {
+        lines.push(format!("{} {p}", label("Wo:", "Where:")));
+    }
+    if let Some(m) = &ev.map_url {
+        lines.push(format!("{} {m}", label("Karte:", "Map:")));
+    }
+    if let Some(n) = &ev.note {
+        lines.push(format!("{} {n}", label("Info:", "Note:")));
+    }
+    if !poll.description.is_empty() {
+        lines.push(String::new());
+        lines.push(poll.description.clone());
+    }
+    for l in &ev.links {
+        lines.push(l.clone());
+    }
+    lines.join("\n")
+}
+
+pub fn invite_mail(poll: &Poll, name: &str, ev: &Event, link: &str) -> (String, String) {
+    let when = when_text(poll, &ev.slot);
+    let summary = summary_text(poll, ev);
     if de(poll) {
         (
             format!("Es steht fest: {} am {when}", poll.title),
-            format!("Hallo {name}\n\n«{}» findet statt:\n{when}{what}{place}\n\nDie Einladung hängt an: einmal antippen, dann ist sie in deinem Kalender.\n{link}\n\nPickaday", poll.title),
+            format!("Hallo {name}\n\nEs steht fest:\n\n{summary}\n\nDie Einladung hängt an: einmal antippen, dann ist sie in deinem Kalender.\nZur Umfrage: {link}\n\nPickaday"),
         )
     } else {
         (
             format!("It's settled: {} on {when}", poll.title),
-            format!("Hi {name}\n\n“{}” is on:\n{when}{what}{place}\n\nThe invite is attached: tap it once to add it to your calendar.\n{link}\n\nPickaday", poll.title),
+            format!("Hi {name}\n\nIt's settled:\n\n{summary}\n\nThe invite is attached: tap it once to add it to your calendar.\nThe poll: {link}\n\nPickaday"),
         )
     }
 }
@@ -213,8 +235,9 @@ mod tests {
         }))
         .unwrap();
         p.description = "Zeile 1\nZeile 2".into();
-        let slot = Slot { id: "2027-01-24T10:00".into(), date: "2027-01-24".parse().unwrap(), start: Some("10:00".into()), end: None };
-        let s = ics(&p, &slot, None, "https://x/ABCDEFGH", "agent@severin.io", Some(("Grosi", "g@x.ch")));
+        p.slots = vec![Slot { id: "2027-01-24T10:00".into(), date: "2027-01-24".parse().unwrap(), start: Some("10:00".into()), end: None }];
+        p.final_slot = Some("2027-01-24T10:00".into());
+        let s = ics(&p, &p.event().unwrap(), "https://x/ABCDEFGH", "agent@severin.io", Some(("Grosi", "g@x.ch")));
         assert!(s.contains("DTSTART:20270124T090000Z"));
         assert!(s.contains("DTEND:20270124T110000Z"));
         assert!(s.contains("METHOD:REQUEST"));
@@ -225,15 +248,43 @@ mod tests {
 
     #[test]
     fn ics_all_day() {
-        let p: Poll = serde_json::from_value(serde_json::json!({
+        let mut p: Poll = serde_json::from_value(serde_json::json!({
             "code": "ABCDEFGH", "title": "Tee", "lang": "en", "timezone": "Europe/Zurich", "created": "2026-12-13T00:00:00Z"
         }))
         .unwrap();
         let slot = Slot { id: "2027-12-31".into(), date: "2027-12-31".parse().unwrap(), start: None, end: None };
-        let s = ics(&p, &slot, None, "https://x", "a@b.ch", None);
+        p.slots = vec![slot.clone()];
+        p.final_slot = Some(slot.id.clone());
+        let s = ics(&p, &p.event().unwrap(), "https://x", "a@b.ch", None);
         assert!(s.contains("DTSTART;VALUE=DATE:20271231"));
         assert!(s.contains("DTEND;VALUE=DATE:20280101"));
         assert!(s.contains("METHOD:PUBLISH"));
         assert_eq!(when_text(&p, &slot), "Fri, 31 Dec 2027");
+    }
+
+    #[test]
+    fn final_details_go_into_invite_and_mail() {
+        let mut p: Poll = serde_json::from_value(serde_json::json!({
+            "code": "ABCDEFGH", "title": "Zvieri", "lang": "de", "timezone": "Europe/Zurich", "created": "2026-12-13T00:00:00Z",
+            "slots": [{"id": "2027-05-15", "date": "2027-05-15"}], "final_slot": "2027-05-15",
+            "location": "Bahnhofstrasse 1, Zürich", "final_start": "15:30", "final_end": "17:00", "final_note": "Bring Kuchen mit"
+        }))
+        .unwrap();
+        let ev = p.event().unwrap();
+        assert_eq!(ev.map_url.as_deref(), Some("https://www.google.com/maps/search/?api=1&query=Bahnhofstrasse+1%2C+Z%C3%BCrich"));
+        let s = ics(&p, &ev, "https://x", "a@b.ch", None);
+        assert!(s.contains("DTSTART:20270515T133000Z") && s.contains("DTEND:20270515T150000Z"), "{s}");
+        assert!(s.contains("LOCATION:Bahnhofstrasse 1\\, Zürich"));
+        let (subject, text) = invite_mail(&p, "Grosi", &ev, "https://x");
+        assert_eq!(subject, "Es steht fest: Zvieri am Sa, 15.5.2027, 15:30–17:00");
+        for line in ["Was: Zvieri", "Wann: Sa, 15.5.2027, 15:30–17:00", "Wo: Bahnhofstrasse 1, Zürich", "Karte: https://www.google.com/maps/", "Info: Bring Kuchen mit"] {
+            assert!(text.contains(line), "{line} in {text}");
+        }
+        // no location: the winning option is the place, its "where" link the map
+        p.location = None;
+        p.choices = vec![serde_json::from_value(serde_json::json!({"id": "c1", "title": "Piratenschiff", "where_url": "https://maps.example/p"})).unwrap()];
+        p.final_choice = Some("c1".into());
+        let ev = p.event().unwrap();
+        assert_eq!((ev.place.as_deref(), ev.map_url.as_deref()), (Some("Piratenschiff"), Some("https://maps.example/p")));
     }
 }

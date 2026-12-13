@@ -12,6 +12,8 @@ Make a poll with create_poll and give people the link it returns; they vote on t
 Use `dates` for a few concrete dates (a Doodle), `range` for 'some afternoon in 2027' (people tap days in a calendar), \
 and `choices` when people should rank options such as places or activities (each can have a picture and two links). \
 At the end (deadline, max_voters reached, or close_poll) the best date wins and everyone with an e-mail gets a calendar invite. \
+close_poll can add the exact time, the place (a Google Maps link is made from it) and a note; they go into the invite and the mail. \
+Set hold_invites on a poll when the owner wants to add those details before invites go out. \
 Write titles and descriptions in the poll's language (de or en), short and friendly.";
 
 fn tools() -> Value {
@@ -39,6 +41,7 @@ fn tools() -> Value {
         "location": {"type": "string"}, "location_url": {"type": "string"},
         "organizer": person.clone(),
         "hide_results": {"type": "boolean", "description": "people see others' votes only after they voted"},
+        "hold_invites": {"type": "boolean", "description": "when the poll ends by itself, wait for close_poll before sending invites (so you can add the place, time and a note first)"},
         "view": {"type": "string", "enum": ["auto", "list", "calendar"], "description": "what voters see first for the dates (they can switch); auto = calendar for many dates or a long span, default auto"},
         "webhook_url": {"type": "string", "description": "POSTed JSON on every vote and at the end"},
         "expected": {"type": "array", "items": person, "description": "who should vote: the page lists who is missing; with an e-mail they get the invite"},
@@ -66,6 +69,10 @@ fn tools() -> Value {
         {"name": "close_poll", "description": "End voting now. The best date and choice win unless you name them. Sends the calendar invites.",
          "inputSchema": {"type": "object", "properties": {"code": {"type": "string"},
             "final_date": {"type": "string", "description": "date id from get_poll"}, "final_choice": {"type": "string", "description": "choice id"},
+            "start": {"type": "string", "description": "exact start HH:MM if it differs from the date's time"}, "end": {"type": "string", "description": "exact end HH:MM"},
+            "location": {"type": "string", "description": "where it takes place (name or address); default: the poll's location, else the winning option"},
+            "location_url": {"type": "string", "description": "map link; default: a Google Maps search for the location"},
+            "note": {"type": "string", "description": "one line for everyone, e.g. 'Bring a cake'"},
             "send_invites": {"type": "boolean", "description": "default true"}}, "required": ["code"]}},
         {"name": "delete_poll", "description": "Delete a poll and its votes for good.", "inputSchema": code},
     ])
@@ -114,6 +121,7 @@ struct PollIn {
     location_url: Option<String>,
     organizer: Option<Person>,
     hide_results: Option<bool>,
+    hold_invites: Option<bool>,
     view: Option<String>,
     webhook_url: Option<String>,
     expected: Option<Vec<Person>>,
@@ -231,6 +239,9 @@ fn apply(p: &mut Poll, i: &PollIn) -> Result<(), String> {
     if let Some(h) = i.hide_results {
         p.hide_results = h;
     }
+    if let Some(h) = i.hold_invites {
+        p.hold_invites = h;
+    }
     if let Some(v) = &i.view {
         p.view = match v.as_str() {
             "auto" | "" => None,
@@ -270,6 +281,8 @@ fn full(app: &App, p: &Poll, now: DateTime<Utc>) -> Value {
     v["webhook_url"] = json!(p.webhook_url);
     v["hide_results"] = json!(p.hide_results);
     v["view"] = json!(p.view.as_deref().unwrap_or("auto"));
+    v["hold_invites"] = json!(p.hold_invites);
+    v["event"] = json!(p.event());
     v["dates"] = json!(p.slots);
     v["choices"] = json!(p.choices);
     v["votes"] = p
@@ -324,6 +337,10 @@ pub async fn call(app: &App, name: &str, args: Value, now: DateTime<Utc>) -> Res
                 closed: None,
                 final_slot: None,
                 final_choice: None,
+                final_start: None,
+                final_end: None,
+                final_note: None,
+                hold_invites: false,
                 invites_sent: false,
                 keep_days: 60,
             };
@@ -417,6 +434,11 @@ struct CloseIn {
     code: String,
     final_date: Option<String>,
     final_choice: Option<String>,
+    start: Option<String>,
+    end: Option<String>,
+    location: Option<String>,
+    location_url: Option<String>,
+    note: Option<String>,
     send_invites: Option<bool>,
 }
 
@@ -433,8 +455,27 @@ async fn close(app: &App, args: Value, now: DateTime<Utc>) -> Result<Value, Stri
         p.choice(c).ok_or(format!("no choice {c} in this poll"))?;
         p.final_choice = Some(c.clone());
     }
+    if let Some(s) = &i.start {
+        crate::model::parse_hhmm(s).map_err(|e| format!("start: {e}"))?;
+        if let Some(e) = &i.end {
+            crate::model::parse_hhmm(e).map_err(|e| format!("end: {e}"))?;
+        }
+        p.final_start = Some(s.clone());
+        p.final_end = i.end.clone();
+    } else if i.end.is_some() {
+        return Err("end needs start".into());
+    }
+    if let Some(l) = &i.location {
+        p.location = Some(clean(l, 200, "location")?).filter(|l| !l.is_empty());
+    }
+    if i.location_url.is_some() {
+        p.location_url = url(&i.location_url, "location_url")?;
+    }
+    if let Some(n) = &i.note {
+        p.final_note = Some(clean(n, 300, "note")?).filter(|n| !n.is_empty());
+    }
     app.finalize(p, now, i.send_invites.unwrap_or(true));
-    let out = json!({"code": code, "final_date": p.final_slot, "final_choice": p.final_choice, "invites_sent": p.invites_sent,
+    let out = json!({"code": code, "final_date": p.final_slot, "final_choice": p.final_choice, "invites_sent": p.invites_sent, "event": p.event(),
         "invited": crate::invite_list(p).len()});
     st.save(&code).map_err(|e| format!("could not save: {e}"))?;
     Ok(out)

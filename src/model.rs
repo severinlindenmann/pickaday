@@ -62,6 +62,35 @@ pub struct Slot {
     pub end: Option<String>,
 }
 
+/// What was settled, as people see it in the invite: the final date with its exact time, the place and a map link.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Event {
+    pub slot: Slot,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub what: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub place: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub map_url: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// A Google Maps search for a place name or address.
+pub fn maps_link(place: &str) -> String {
+    let q: String = place
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => (b as char).to_string(),
+            b' ' => "+".to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    format!("https://www.google.com/maps/search/?api=1&query={q}")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Person {
     pub name: String,
@@ -131,6 +160,17 @@ pub struct Poll {
     pub final_choice: Option<String>,
     #[serde(default)]
     pub invites_sent: bool,
+    /// The exact time of the final date when it differs from the slot ("HH:MM").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub final_start: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub final_end: Option<String>,
+    /// A line for everyone at the end, e.g. "Bring a cake".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub final_note: Option<String>,
+    /// Close at the end but send the invites only with close_poll (to add the details first).
+    #[serde(default)]
+    pub hold_invites: bool,
     /// Days after the end (or the final date) when the poll is deleted.
     #[serde(default = "default_keep")]
     pub keep_days: u32,
@@ -192,6 +232,31 @@ impl Poll {
 
     pub fn choice(&self, id: &str) -> Option<&Choice> {
         self.choices.iter().find(|c| c.id == id)
+    }
+
+    /// The settled event, once there is a final date. The place is the poll's location, else the winning option;
+    /// the map link is the given one, else the option's "where" link, else a Google Maps search for the place.
+    pub fn event(&self) -> Option<Event> {
+        let mut slot = self.final_slot.as_deref().and_then(|id| self.slot(id)).cloned()?;
+        if let Some(s) = &self.final_start {
+            slot.start = Some(s.clone());
+            slot.end = self.final_end.clone();
+        }
+        let choice = self.final_choice.as_deref().and_then(|id| self.choice(id));
+        let place = self.location.clone().or_else(|| choice.map(|c| c.title.clone()));
+        let map_url = match (&self.location, &self.location_url) {
+            (Some(_), Some(u)) => Some(u.clone()),
+            (Some(l), None) => Some(maps_link(l)),
+            (None, _) => choice.and_then(|c| c.where_url.clone()).or_else(|| place.as_deref().map(maps_link)),
+        };
+        Some(Event {
+            slot,
+            what: choice.map(|c| c.title.clone()),
+            place,
+            map_url,
+            links: choice.and_then(|c| c.what_url.clone()).into_iter().collect(),
+            note: self.final_note.clone(),
+        })
     }
 
     pub fn results(&self) -> Results {
@@ -298,6 +363,7 @@ impl Poll {
             "closed": self.closed,
             "final_slot": self.final_slot,
             "final_choice": self.final_choice,
+            "event": self.event(),
             "voter_count": self.votes.len(),
             "show_results": show_results,
             "view": self.view,
@@ -429,6 +495,10 @@ mod tests {
             closed: None,
             final_slot: None,
             final_choice: None,
+            final_start: None,
+            final_end: None,
+            final_note: None,
+            hold_invites: false,
             invites_sent: false,
             keep_days: 60,
         }
