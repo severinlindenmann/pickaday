@@ -1,0 +1,296 @@
+//! End to end through the real router: MCP to make polls, the page, votes, closing, the invite and the webhook.
+
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+use std::sync::Arc;
+use tower::ServiceExt;
+
+/// A fresh MCP key per test run.
+static KEY: std::sync::LazyLock<String> = std::sync::LazyLock::new(server::model::new_token);
+
+fn app() -> (Arc<server::App>, tempdir::Dir) {
+    let dir = tempdir::Dir::new();
+    let app = server::app_at(dir.path()).unwrap();
+    // app_at reads the key from the environment; tests set it directly.
+    let app = Arc::new(server::App {
+        store: tokio::sync::Mutex::new(server::store::Store::open(dir.path()).unwrap()),
+        mailer: app.mailer.clone(),
+        base_url: "https://example.test/a/pickaday".into(),
+        mcp_key: Some(KEY.clone()),
+        http: reqwest::Client::new(),
+    });
+    (app, dir)
+}
+
+mod tempdir {
+    pub struct Dir(std::path::PathBuf);
+    impl Dir {
+        pub fn new() -> Self {
+            let p = std::env::temp_dir().join(format!("pickaday-test-{}", server::model::new_token()));
+            std::fs::create_dir_all(&p).unwrap();
+            Dir(p)
+        }
+        pub fn path(&self) -> &str {
+            self.0.to_str().unwrap()
+        }
+    }
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+}
+
+async fn send(app: &Arc<server::App>, req: Request<Body>) -> (StatusCode, String) {
+    let res = server::web::router(app.clone()).oneshot(req).await.unwrap();
+    let status = res.status();
+    let body = res.into_body().collect().await.unwrap().to_bytes();
+    (status, String::from_utf8_lossy(&body).to_string())
+}
+
+async fn tool(app: &Arc<server::App>, name: &str, args: Value) -> Result<Value, String> {
+    let body = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}});
+    let req = Request::post("/mcp")
+        .header("authorization", format!("Bearer {}", *KEY))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let (status, text) = send(app, req).await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    let v: Value = serde_json::from_str(&text).unwrap();
+    let r = &v["result"];
+    if r["isError"] == json!(true) {
+        return Err(r["content"][0]["text"].as_str().unwrap().to_string());
+    }
+    Ok(r["structuredContent"].clone())
+}
+
+async fn vote(app: &Arc<server::App>, code: &str, body: Value) -> (StatusCode, Value) {
+    let req = Request::post(format!("/{code}/vote")).header("content-type", "application/json").body(Body::from(body.to_string())).unwrap();
+    let (s, t) = send(app, req).await;
+    (s, serde_json::from_str(&t).unwrap_or(Value::Null))
+}
+
+fn escape_room() -> Value {
+    json!({
+        "title": "Escape Room mit der Familie",
+        "description": "Zuerst der Raum, dann der Samstag.",
+        "deadline": "2099-01-10",
+        "max_voters": 3,
+        "organizer": {"name": "Severin", "email": "sev@example.com"},
+        "expected": [{"name": "Grosi"}, {"name": "Hans", "email": "hans@example.com"}, {"name": "Viki"}],
+        "choices": [
+            {"title": "Das Labor", "image_url": "https://example.com/labor.jpg", "what_url": "https://example.com/labor", "where_url": "https://maps.example.com/labor"},
+            {"title": "Tresor 1929"},
+            {"title": "Das Piratenschiff"}
+        ],
+        "dates": [
+            {"date": "2099-01-24", "start": "10:00", "end": "13:00"},
+            {"date": "2099-01-17", "start": "14:00", "end": "17:00"}
+        ]
+    })
+}
+
+#[tokio::test]
+async fn mcp_needs_the_key() {
+    let (app, _d) = app();
+    let req = Request::post("/mcp").body(Body::from(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)).unwrap();
+    assert_eq!(send(&app, req).await.0, StatusCode::UNAUTHORIZED);
+    let req = Request::post("/mcp").header("authorization", format!("Bearer {}", server::model::new_token())).body(Body::from("{}")).unwrap();
+    assert_eq!(send(&app, req).await.0, StatusCode::UNAUTHORIZED);
+    // and the handshake works with it
+    let req = Request::post("/mcp")
+        .header("authorization", format!("Bearer {}", *KEY))
+        .body(Body::from(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#))
+        .unwrap();
+    let (s, t) = send(&app, req).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(t.contains("\"pickaday\""));
+    let req = Request::post("/mcp")
+        .header("authorization", format!("Bearer {}", *KEY))
+        .body(Body::from(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#))
+        .unwrap();
+    assert_eq!(send(&app, req).await.0, StatusCode::ACCEPTED);
+}
+
+#[tokio::test]
+async fn the_whole_escape_room_flow() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", escape_room()).await.unwrap();
+    let code = p["code"].as_str().unwrap().to_string();
+    assert_eq!(p["url"], format!("https://example.test/a/pickaday/{code}"));
+
+    // the page: link preview tags, the data, lower-case code works too
+    let (s, html) = send(&app, Request::get(format!("/{}", code.to_lowercase())).body(Body::empty()).unwrap()).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(html.contains(r#"<meta property="og:title" content="Escape Room mit der Familie">"#));
+    assert!(html.contains(r#"content="https://example.com/labor.jpg""#));
+    assert!(html.contains("Das Piratenschiff"));
+
+    let got = tool(&app, "get_poll", json!({"code": code})).await.unwrap();
+    let dates: Vec<String> = got["dates"].as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap().to_string()).collect();
+    assert_eq!(dates, vec!["2099-01-17T14:00", "2099-01-24T10:00"]);
+
+    // Grosi votes by name only
+    let (s, r) = vote(&app, &code, json!({"name": "Grosi", "ranking": ["c3", "c1"], "answers": {"2099-01-17T14:00": "yes", "2099-01-24T10:00": "maybe"}})).await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    let mine = r["token"].as_str().unwrap().to_string();
+    assert!(r["link"].as_str().unwrap().ends_with(&format!("{code}?me={mine}")));
+    // the same name again without the token is refused
+    let (s, r) = vote(&app, &code, json!({"name": " grosi ", "answers": {"2099-01-17T14:00": "no"}})).await;
+    assert_eq!((s, r["error"].as_str()), (StatusCode::CONFLICT, Some("name_taken")));
+    // with the token Grosi changes her vote
+    let mut again = json!({"name": "Grosi", "ranking": ["c3"], "answers": {"2099-01-24T10:00": "yes"}});
+    again["token"] = json!(mine);
+    let (s, _) = vote(&app, &code, again).await;
+    assert_eq!(s, StatusCode::OK);
+    // unknown ids and empty votes are refused
+    assert_eq!(vote(&app, &code, json!({"name": "X", "answers": {"2000-01-01": "yes"}})).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(vote(&app, &code, json!({"name": "X"})).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(vote(&app, &code, json!({"name": "X", "email": "nope", "ranking": ["c1"]})).await.0, StatusCode::BAD_REQUEST);
+
+    vote(&app, &code, json!({"name": "Hans", "email": "hans@example.com", "ranking": ["c1", "c3"], "answers": {"2099-01-24T10:00": "yes", "2099-01-17T14:00": "yes"}})).await;
+    let got = tool(&app, "get_poll", json!({"code": code})).await.unwrap();
+    assert_eq!(got["results"]["missing"], json!(["Viki"]));
+    assert_eq!(got["open"], json!(true));
+
+    // the third vote fills the poll: it closes, the best date and room win, invites go out (log mode here)
+    let (s, r) = vote(&app, &code, json!({"name": "Viki", "ranking": ["c3"], "answers": {"2099-01-24T10:00": "yes"}})).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(r["poll"]["open"], json!(false));
+    let got = tool(&app, "get_poll", json!({"code": code})).await.unwrap();
+    assert_eq!(got["final_date"], json!("2099-01-24T10:00"));
+    assert_eq!(got["final_choice"], json!("c3"));
+    assert_eq!(got["invites_sent"], json!(true));
+    // a fourth person cannot vote any more
+    assert_eq!(vote(&app, &code, json!({"name": "Late", "ranking": ["c1"]})).await.0, StatusCode::CONFLICT);
+
+    // the calendar file
+    let (s, ics) = send(&app, Request::get(format!("/{code}/invite.ics")).body(Body::empty()).unwrap()).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(ics.contains("DTSTART:20990124T090000Z"), "{ics}");
+    assert!(ics.contains("SUMMARY:Escape Room mit der Familie · Das Piratenschiff"));
+}
+
+#[tokio::test]
+async fn range_for_tea_in_2027_and_close_by_hand() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Zvieri-Tee", "lang": "de", "range": {"from": "2027-01-01", "to": "2027-12-31", "weekdays": ["sat", "sun"], "start": "14:00", "end": "17:00"}}))
+        .await
+        .unwrap();
+    let code = p["code"].as_str().unwrap();
+    let got = tool(&app, "get_poll", json!({"code": code})).await.unwrap();
+    assert_eq!(got["dates"].as_array().unwrap().len(), 104);
+    vote(&app, code, json!({"name": "Viktoria", "answers": {"2027-03-06T14:00": "yes", "2027-01-09T14:00": "maybe"}})).await;
+    // nothing chosen by hand: the best date wins
+    let r = tool(&app, "close_poll", json!({"code": code})).await.unwrap();
+    assert_eq!(r["final_date"], json!("2027-03-06T14:00"));
+    // a named date wins over the results; unknown ones are refused
+    assert!(tool(&app, "close_poll", json!({"code": code, "final_date": "2030-01-01"})).await.is_err());
+    let r = tool(&app, "close_poll", json!({"code": code, "final_date": "2027-01-09T14:00"})).await.unwrap();
+    assert_eq!(r["final_date"], json!("2027-01-09T14:00"));
+    // reopen, add and remove dates
+    let r = tool(&app, "update_poll", json!({"code": code, "reopen": true, "remove_dates": ["2027-01-09T14:00"], "add_dates": [{"date": "2027-01-06", "start": "14:00"}]})).await.unwrap();
+    assert_eq!(r["open"], json!(true));
+    assert_eq!(r["dates"][0]["id"], json!("2027-01-02T14:00"));
+    assert_eq!(r["votes"][0]["answers"], json!({"2027-03-06T14:00": "yes"}));
+    assert!(tool(&app, "list_polls", json!({})).await.unwrap()["polls"].as_array().unwrap().len() == 1);
+    tool(&app, "delete_poll", json!({"code": code})).await.unwrap();
+    let (s, _) = send(&app, Request::get(format!("/{code}")).body(Body::empty()).unwrap()).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn bad_input_is_refused_with_a_reason() {
+    let (app, _d) = app();
+    let e = tool(&app, "create_poll", json!({"title": "x"})).await.unwrap_err();
+    assert!(e.contains("give dates"), "{e}");
+    let e = tool(&app, "create_poll", json!({"title": "x", "dates": [{"date": "2027-01-01", "start": "25:00"}]})).await.unwrap_err();
+    assert!(e.contains("HH:MM"), "{e}");
+    let e = tool(&app, "create_poll", json!({"title": "x", "choices": [{"title": "a", "image_url": "javascript:alert(1)"}]})).await.unwrap_err();
+    assert!(e.contains("not an http"), "{e}");
+    let e = tool(&app, "create_poll", json!({"title": "x", "dates": [{"date": "2027-01-01"}], "secret": 1})).await.unwrap_err();
+    assert!(e.contains("unknown field"), "{e}");
+    let e = tool(&app, "get_poll", json!({"code": "AAAAAAAA"})).await.unwrap_err();
+    assert!(e.contains("no poll"), "{e}");
+}
+
+#[tokio::test]
+async fn titles_cannot_break_the_page() {
+    let (app, _d) = app();
+    let evil = r#""><script>alert(1)</script>{{DATA}}"#;
+    let p = tool(&app, "create_poll", json!({"title": evil, "description": "</script><b>x</b>", "dates": [{"date": "2027-01-01"}]})).await.unwrap();
+    let (_, html) = send(&app, Request::get(format!("/{}", p["code"].as_str().unwrap())).body(Body::empty()).unwrap()).await;
+    assert!(!html.contains("<script>alert(1)"));
+    assert!(!html.contains("</script><b>"));
+    assert!(html.contains("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;{{DATA}}"));
+    assert_eq!(html.matches("</script>").count(), 2, "only the page's own two scripts end");
+}
+
+#[tokio::test]
+async fn hidden_results_and_unknown_pages() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Geheim", "hide_results": true, "dates": [{"date": "2027-01-01"}]})).await.unwrap();
+    let code = p["code"].as_str().unwrap();
+    vote(&app, code, json!({"name": "Hans", "answers": {"2027-01-01": "yes"}})).await;
+    let (_, html) = send(&app, Request::get(format!("/{code}")).body(Body::empty()).unwrap()).await;
+    assert!(!html.contains("\"Hans\""));
+    let (s, _) = send(&app, Request::get("/NOPE2345").body(Body::empty()).unwrap()).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, body) = send(&app, Request::get("/health").body(Body::empty()).unwrap()).await;
+    assert_eq!((s, body.as_str()), (StatusCode::OK, "ok"));
+    let (s, home) = send(&app, Request::get("/").body(Body::empty()).unwrap()).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(!home.contains("/mcp"), "the home page does not advertise making polls");
+}
+
+#[tokio::test]
+async fn webhook_gets_votes_and_the_end() {
+    use axum::routing::post;
+    let seen = Arc::new(tokio::sync::Mutex::new(Vec::<Value>::new()));
+    let s2 = seen.clone();
+    let hook = axum::Router::new().route(
+        "/hook",
+        post(move |axum::Json(v): axum::Json<Value>| {
+            let s = s2.clone();
+            async move {
+                s.lock().await.push(v);
+                "ok"
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, hook).await.unwrap() });
+
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Hook", "max_voters": 1, "webhook_url": format!("http://{addr}/hook"), "dates": [{"date": "2027-02-01"}]})).await.unwrap();
+    vote(&app, p["code"].as_str().unwrap(), json!({"name": "A", "answers": {"2027-02-01": "yes"}})).await;
+    for _ in 0..50 {
+        if seen.lock().await.len() >= 2 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let seen = seen.lock().await;
+    let events: Vec<&str> = seen.iter().map(|v| v["event"].as_str().unwrap()).collect();
+    assert!(events.contains(&"vote") && events.contains(&"closed"), "{events:?}");
+    let closed = seen.iter().find(|v| v["event"] == "closed").unwrap();
+    assert_eq!(closed["final_date"], json!("Mo, 1.2.2027"));
+    assert_eq!(closed["voters"], json!(["A"]));
+}
+
+#[tokio::test]
+async fn old_polls_are_deleted_and_deadlines_end_polls() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Alt", "keep_days": 1, "deadline": "2020-01-01T00:00:00Z", "dates": [{"date": "2020-01-05"}]})).await.unwrap();
+    let code = p["code"].as_str().unwrap().to_string();
+    // the deadline is over: the clock closes it
+    app.tick(chrono::Utc::now()).await;
+    assert!(app.store.lock().await.polls[&code].closed.is_some());
+    // two days after it closed it is gone
+    app.tick(chrono::Utc::now() + chrono::Duration::days(2)).await;
+    assert!(!app.store.lock().await.polls.contains_key(&code));
+}

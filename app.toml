@@ -1,0 +1,10 @@
+name = "pickaday"
+about = "Pickaday: find a date with family and friends (polls made by agents over MCP)"
+stack = "docker"
+store = "json"
+health = "/health"
+test = "/app/server --check"
+# reach: public = on the internet, private = only on the private network
+reach = "public"
+# auth: true = needs the app's private link, false = open to everyone who can reach it
+auth = false

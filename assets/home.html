@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pickaday</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Pickaday">
+<meta property="og:image" content="{{BASE}}/og.png">
+<link rel="icon" href="icon.png">
+<style>
+{{TOKENS}}
+h1{font-size:30px;letter-spacing:-.02em;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="eyebrow">Pickaday</p>
+<h1 data-de="Zusammen einen Termin finden." data-en="Find a date together.">Find a date together.</h1>
+<p class="muted" data-de="Öffne den Link, den du bekommen hast, um abzustimmen." data-en="Open the link you were sent to vote.">Open the link you were sent to vote.</p>
+<p class="brand">Pickaday · severin.io</p>
+</div>
+<script>
+const L = document.documentElement.lang === 'de' ? 'de' : 'en';
+document.querySelectorAll('[data-de]').forEach(el => { el.textContent = el.dataset[L]; });
+</script>
+</body>
+</html>
