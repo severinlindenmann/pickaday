@@ -62,6 +62,16 @@ pub struct Slot {
     pub end: Option<String>,
 }
 
+/// An assistant's own webhook: called on the events it asked for ("vote", "closed").
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Watcher {
+    pub url: String,
+    pub events: Vec<String>,
+    pub since: DateTime<Utc>,
+}
+
+pub const MAX_WATCHERS: usize = 10;
+
 /// What was settled, as people see it in the invite: the final date with its exact time, the place and a map link.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Event {
@@ -171,6 +181,9 @@ pub struct Poll {
     /// Close at the end but send the invites only with close_poll (to add the details first).
     #[serde(default)]
     pub hold_invites: bool,
+    /// Webhooks that voters' assistants set for themselves (public https addresses only).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub watchers: Vec<Watcher>,
     /// Days after the end (or the final date) when the poll is deleted.
     #[serde(default = "default_keep")]
     pub keep_days: u32,
@@ -501,6 +514,7 @@ mod tests {
             final_end: None,
             final_note: None,
             hold_invites: false,
+            watchers: vec![],
             invites_sent: false,
             keep_days: 60,
         }

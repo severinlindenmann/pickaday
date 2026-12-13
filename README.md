@@ -64,6 +64,25 @@ cargo run   # http://127.0.0.1:8000
 
 Add it to your agent as an HTTP MCP server with that header (in Claude Code: `claude mcp add --transport http pickaday <url>/mcp --header ...`).
 
+## For the voters' assistants
+
+People can hand a poll link to their own AI assistant ("help me fill out https://…/CODE"). Everything works from the link:
+
+- **The page** carries the poll as text for assistants that read pages without running them: dates with their ids,
+  options, who can so far, the settled date and place, and how to answer. `GET /<CODE>/poll.json` is the same as JSON.
+- **A pre-filled link** for the person to check and send: `/<CODE>?name=…&email=…&yes=ID,ID&maybe=ID&no=ID&rank=c2,c1`.
+- **Submitting for the person** (only with their OK): `POST /<CODE>/vote` with
+  `{"name", "email"?, "answers": {"<date id>": "yes"|"maybe"|"no"}, "ranking": [...], "comment"?, "token"?}`;
+  the answer holds their personal link.
+- **A voter MCP without a key** at `POST /agent/mcp` (the page is public too, every tool needs the poll link):
+  `read_poll` (status, results, settled event with place, map link and calendar file), `vote`, and `watch` (the
+  assistant's own webhook for each vote and the end; https to public addresses only, at most 10 per poll).
+- **MCP App**: `read_poll` declares the voting form `ui://pickaday/poll.html` (`text/html;profile=mcp-app`). In clients
+  with MCP Apps (Claude, VS Code Copilot, Goose, …) the person sees the poll in the chat, pre-filled by the assistant,
+  and presses Vote there.
+
+The tip "Have an AI assistant? Copy prompt" at the top of the page copies a short prompt with the link.
+
 ## Privacy
 
 No tracking, no cookies, no ads. Names and answers are visible to people with the link. A poll is deleted 60 days

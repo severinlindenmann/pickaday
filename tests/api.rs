@@ -341,3 +341,72 @@ async fn invites_can_wait_for_the_final_details() {
     let st = app.store.lock().await;
     assert!(st.polls[&code].closed.is_some() && !st.polls[&code].invites_sent, "full, invites held");
 }
+
+async fn voter(app: &Arc<server::App>, method: &str, params: Value) -> Value {
+    let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
+    let req = Request::post("/agent/mcp").header("content-type", "application/json").body(Body::from(body.to_string())).unwrap();
+    let (status, text) = send(app, req).await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    serde_json::from_str(&text).unwrap()
+}
+
+#[tokio::test]
+async fn an_assistant_reads_and_answers_from_the_link_alone() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Znacht", "location": "Bei uns", "dates": [{"date": "2027-02-05", "start": "19:00"}, {"date": "2027-02-06", "start": "19:00"}],
+        "choices": [{"title": "Fondue"}, {"title": "Raclette"}]})).await.unwrap();
+    let code = p["code"].as_str().unwrap().to_string();
+    let link = format!("https://example.test/a/pickaday/{code}?me=xyz");
+    // the page carries the poll as text and points to the JSON
+    let (_, html) = send(&app, Request::get(format!("/{code}")).body(Body::empty()).unwrap()).await;
+    assert!(html.contains("For AI assistants") && html.contains("2027-02-05T19:00: Fri 5 Feb 2027, 19:00") && html.contains("c2: Raclette"), "agent text");
+    assert!(html.contains(&format!("{code}/poll.json")));
+    let (s, j) = send(&app, Request::get(format!("/{code}/poll.json")).body(Body::empty()).unwrap()).await;
+    let j: Value = serde_json::from_str(&j).unwrap();
+    assert_eq!((s, j["dates"][1]["id"].as_str(), j["place"].as_str()), (StatusCode::OK, Some("2027-02-06T19:00"), Some("Bei uns")));
+    // the voter MCP needs no key, takes the whole link, and offers the voting form as an MCP App
+    let init = voter(&app, "initialize", json!({"protocolVersion": "2025-06-18", "capabilities": {}})).await;
+    assert!(init["result"]["capabilities"]["resources"].is_object());
+    let tools = voter(&app, "tools/list", json!({})).await;
+    assert_eq!(tools["result"]["tools"][0]["_meta"]["ui"]["resourceUri"], "ui://pickaday/poll.html");
+    let res = voter(&app, "resources/read", json!({"uri": "ui://pickaday/poll.html"})).await;
+    assert_eq!(res["result"]["contents"][0]["mimeType"], "text/html;profile=mcp-app");
+    assert!(res["result"]["contents"][0]["text"].as_str().unwrap().contains("ui/initialize"));
+    let r = voter(&app, "tools/call", json!({"name": "read_poll", "arguments": {"poll": link, "name": "Grosi", "answers": {"2027-02-06T19:00": "yes"}}})).await;
+    assert_eq!(r["result"]["structuredContent"]["poll"]["code"], code.as_str());
+    assert_eq!(r["result"]["structuredContent"]["prefill"]["name"], "Grosi");
+    // it votes for the person and gets their personal link
+    let r = voter(&app, "tools/call", json!({"name": "vote", "arguments": {"poll": link, "name": "Grosi", "email": "grosi@example.com", "answers": {"2027-02-06T19:00": "yes"}, "ranking": ["c2"]}})).await;
+    let sc = &r["result"]["structuredContent"];
+    assert_eq!(sc["saved"], true, "{r}");
+    assert!(sc["personal_link"].as_str().unwrap().contains("?me="));
+    assert_eq!(sc["poll"]["voters"], 1);
+    let r = voter(&app, "tools/call", json!({"name": "vote", "arguments": {"poll": code, "name": "grosi", "answers": {"2027-02-05T19:00": "yes"}}})).await;
+    assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("already voted"), "{r}");
+    let r = voter(&app, "tools/call", json!({"name": "vote", "arguments": {"poll": code, "name": "Hans", "answers": {"1999-01-01": "yes"}}})).await;
+    assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("not in this poll"), "{r}");
+    // webhooks only to public https addresses
+    for bad in ["http://example.com/hook", "https://127.0.0.1/hook", "https://localhost/hook", "https://10.1.2.3/x", "https://[::1]/x", "https://169.254.169.254/latest"] {
+        let r = voter(&app, "tools/call", json!({"name": "watch", "arguments": {"poll": code, "webhook_url": bad}})).await;
+        assert_eq!(r["result"]["isError"], true, "{bad} must be refused");
+    }
+    let r = voter(&app, "tools/call", json!({"name": "read_poll", "arguments": {"poll": "https://example.test/a/pickaday/NOPE"}})).await;
+    assert_eq!(r["result"]["isError"], true);
+    // the admin tools are not there
+    let r = voter(&app, "tools/call", json!({"name": "delete_poll", "arguments": {"code": code}})).await;
+    assert_eq!(r["result"]["isError"], true);
+    assert!(tool(&app, "get_poll", json!({"code": code})).await.is_ok());
+}
+
+#[test]
+fn only_public_addresses_count() {
+    use std::net::IpAddr;
+    for ip in ["127.0.0.1", "10.0.0.1", "192.168.1.1", "172.16.0.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1"] {
+        assert!(!server::public_ip(ip.parse::<IpAddr>().unwrap()), "{ip}");
+    }
+    for ip in ["1.1.1.1", "185.199.108.153", "2606:4700:4700::1111"] {
+        assert!(server::public_ip(ip.parse::<IpAddr>().unwrap()), "{ip}");
+    }
+    assert_eq!(server::agent::code_of("https://publish.severin.io/a/pickaday/wdvzucha?me=abc#x").as_deref(), Some("WDVZUCHA"));
+    assert_eq!(server::agent::code_of("not a link"), None);
+}

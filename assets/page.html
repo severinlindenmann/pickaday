@@ -16,6 +16,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.png">
+<link rel="alternate" type="application/json" href="{{JSON}}" title="This poll as JSON, for AI assistants">
 <style>
 {{TOKENS}}
 body{font-size:20px}
@@ -132,6 +133,8 @@ input[aria-invalid=true]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var
 .comments p{margin:0 0 8px;font-size:16px}.comments b{font-weight:600}
 .tz{font-size:14px;color:var(--muted);margin:-4px 0 12px}
 .hidden{display:none!important}
+/* the poll as text for AI assistants that read the page without running it */
+.agentinfo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre-line}
 .copyfield{position:absolute;left:-9999px}
 .brand{color:var(--muted)}
 .switch{display:inline-flex;margin-left:auto;border:2px solid var(--line-strong);border-radius:999px;padding:2px;gap:2px}
@@ -203,6 +206,7 @@ input:focus-visible,textarea:focus-visible{outline-color:var(--text)}
 </style>
 </head>
 <body>
+<div class="agentinfo" aria-hidden="true">{{AGENT}}</div>
 <div class="wrap" id="app"></div>
 <div class="sticky" id="bar"><div class="in"><small id="status" aria-live="polite"></small><button class="cta" id="send"></button></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -229,7 +233,7 @@ const T = {
   closedTitle:'Es steht fest', map:'Karte', addCal:'Zum Kalender hinzufügen', closedNo:'Die Abstimmung ist zu Ende.', place:'Ort', results:'So steht es', comments:'Bemerkungen', missing:'Fehlen noch', points:n=>`${n} Punkte`,
   calHint:'Einmal tippen = ich kann. Nochmals = wenn nötig. Ein drittes Mal = weg.', legendYes:'Ich kann', legendMaybe:'Wenn nötig', legendDots:'Zahl = so viele andere können', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' und $1'):`${a[0]}, ${a[1]} und ${n-2} weitere`, can:n=>n==1?'kann':'können', leading:'Führt', won:'Gewonnen', showAll:n=>`Alle ${n} zeigen`, showLess:'Weniger zeigen', typeName:'Tippe deinen Namen', bestDays:'Beste Tage bisher', ofN:(a,b)=>`${a} von ${b}`, daysChosen:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, none:'Noch nichts gewählt',
   tzNote:tz=>`Zeiten in ${tz}-Zeit`, hidden:'Die Stimmen der anderen siehst du, sobald du abgestimmt hast.', allDay:'ganzer Tag', changeVote:'Du änderst deine Stimme.',
-  prompt:(list, opts, url) => `Hilf mir bei einer Terminumfrage. Schau in meinem Kalender nach, an welchen Terminen ich kann.\n\nUmfrage: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nOrt: ' + P.location : ''}\n\nTermine (ID: Tag, Zeit in ${tzCity}):\n${list}${opts ? `\n\nOrdne auch diese Optionen nach meinen Vorlieben, die liebste zuerst (frag mich, wenn du es nicht weisst):\n${opts}` : ''}\n\nAntworte mir mit diesem Link, ausgefüllt mit den IDs (mit Komma getrennt; «maybe» = nur wenn es sein muss):\n${url}\n\nIch öffne ihn, prüfe alles und stimme selbst ab.`},
+  prompt:(url) => `Hilf mir bei dieser Terminumfrage: ${url}\n\nLies die Seite (dort steht alles für dich: Termine mit IDs, Optionen, wie du antworten kannst; als JSON unter ${url}/poll.json). Schau in meinem Kalender, wann ich kann, und frag mich, was dir fehlt (Name, E-Mail, Vorlieben). Gib mir dann den vorausgefüllten Link zum Prüfen. Abschicken nur, wenn ich es dir sage.`},
  en: {by:'Pickaday', until:'Vote until', voted:(n,m)=>n==0?'No votes yet':m?`${n} of ${m} have voted`:(n==1?'1 person has voted':`${n} people have voted`), self:'Have an AI assistant?', selfText:'It can fill this in for you from your calendar.', copyPrompt:'Copy prompt', prefilled:'Your assistant filled this in. Check it, then press “Vote”.', copied:'Copied',
   who:'Who are you?', someone:'Someone else', addEmail:'+ E-mail for the calendar invite', name:'Your name', email:'E-mail (optional, for the invite)', rankTitle:'What do you like best?', rankDone:'Where it stands: favourites', whenDone:'Where it stands: dates', rankHint:'Optional. Tap them in your order: your favourite first. Tap again to take it out.', reset:'Start over', what:'What is it?', where:'Where?',
   whenTitle:'When can you?', viewList:'List', viewTable:'Table', viewCal:'Calendar', viewAs:'View', you:'You', cellHint:'Click your cell: ✓ → ? → ✕ → empty.', yesSum:'Yes', yes:'Yes', maybe:'If need be', no:'No', allYes:'Yes to all', bestTag:'Best', yesN:n=>`${n} yes`, maybeN:n=>`${n} if need be`, more:'Anything else?', commentPh:'e.g. “Only after 2 pm”',
@@ -239,7 +243,7 @@ const T = {
   closedTitle:'It’s settled', map:'Map', addCal:'Add to calendar', closedNo:'Voting has ended.', place:'Place', results:'Where it stands', comments:'Comments', missing:'Not voted yet', points:n=>`${n} points`,
   calHint:'Tap once = I can. Again = if need be. A third time = clear.', legendYes:'I can', legendMaybe:'If need be', legendDots:'Number = how many others can', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' and $1'):`${a[0]}, ${a[1]} and ${n-2} others`, can:n=>'can', leading:'Leading', won:'Winner', showAll:n=>`Show all ${n}`, showLess:'Show less', typeName:'Type your name', bestDays:'Best days so far', ofN:(a,b)=>`${a} of ${b}`, daysChosen:n=>n==1?'1 day picked':`${n} days picked`, none:'Nothing picked yet',
   tzNote:tz=>`Times in ${tz} time`, hidden:'You see the others’ votes once you have voted.', allDay:'all day', changeVote:'You are changing your vote.',
-  prompt:(list, opts, url) => `Help me answer a scheduling poll. Check my calendar to see which of these dates I can make.\n\nPoll: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nPlace: ' + P.location : ''}\n\nDates (ID: day, time in ${tzCity} time):\n${list}${opts ? `\n\nAlso rank these options by what I would like most, favourite first (ask me if you don't know):\n${opts}` : ''}\n\nReply with this link, filled in with the IDs (comma-separated; "maybe" = only if need be):\n${url}\n\nI will open it, check it and vote myself.`}
+  prompt:(url) => `Help me answer this scheduling poll: ${url}\n\nRead the page (it has everything for you: dates with ids, options and how to answer; as JSON at ${url}/poll.json). Check my calendar for when I can, and ask me what you are missing (name, e-mail, preferences). Then give me the pre-filled link to check. Only send it for me if I say so.`}
 }[LANG];
 const LOC = LANG === 'de' ? 'de-CH' : 'en-GB';
 let me = P.me || null;
@@ -249,15 +253,17 @@ const state = {
  token: me ? me.token : null, month: null, done: false, error: null, link: null, mailed: false,
 };
 
-// A link an assistant filled in: ?yes=ID,ID&maybe=…&no=…&rank=c2,c1&name=…
+// A link an assistant filled in: ?name=…&email=…&yes=ID,ID&maybe=…&no=…&rank=c2,c1
 (function prefill() {
  const q = new URLSearchParams(location.search);
- if (P.me || !P.open || !['yes', 'maybe', 'no', 'rank'].some(k => q.get(k))) return;
+ if (P.me || !P.open || !['yes', 'maybe', 'no', 'rank', 'name', 'email'].some(k => q.get(k))) return;
  const ids = new Set(P.slots.map(s => s.id)), cids = new Set(P.choices.map(c => c.id));
  const split = k => (q.get(k) || '').split(',').map(x => x.trim()).filter(Boolean);
  for (const k of ['no', 'maybe', 'yes']) for (const id of split(k)) if (ids.has(id) && !(k === 'no' && P.slots.length > 14)) state.answers[id] = k;
  const r = split('rank').filter(id => cids.has(id)); state.ranking = [...new Set(r)];
  if (q.get('name')) state.name = q.get('name').slice(0, 60);
+ if (q.get('email')) { state.email = q.get('email').slice(0, 200); state.showEmail = true; }
+ if (q.get('name') && !(P.missing || []).includes(state.name)) state.typing = true;
  state.prefilled = Object.keys(state.answers).length > 0 || state.ranking.length > 0;
 })();
 
@@ -321,16 +327,10 @@ function header() {
   h('h1', {}, P.title),
   P.description && P.open ? h('p', { class: 'lead' }, P.description) : null,
   meta,
+  agentBox(),
  ];
 }
-function agentPrompt() {
- const iso = new Intl.DateTimeFormat(LOC, { weekday: 'short', timeZone: 'UTC' });
- const list = P.slots.map(s => `- ${s.id}: ${iso.format(utcDate(s.date))} ${s.date}, ${slotTime(s)}`).join('\n');
- const opts = P.choices.map(c => `- ${c.id}: ${c.title}${c.description ? ' (' + c.description + ')' : ''}${c.what_url ? ' ' + c.what_url : ''}`).join('\n');
- const page = location.href.split('?')[0];
- const q = [P.slots.length ? 'yes=…&maybe=…&no=…' : '', P.choices.length ? 'rank=…' : ''].filter(Boolean).join('&');
- return T.prompt(list || '-', opts, `${page}?${q}`);
-}
+function agentPrompt() { return T.prompt(location.href.split('?')[0]); }
 function agentBox() {
  if (!editable()) return null;
  const b = h('button', { type: 'button', class: 'linkbtn' }, T.copyPrompt);
@@ -537,7 +537,7 @@ function render() {
   state.confirm ? h('div', { class: 'note err', role: 'alert' }, T.emptyLeft(state.confirm), h('div', { class: 'confirm' }, h('button', { type: 'button', class: 'cta', onclick: () => { state.confirmed = true; submit(); } }, T.sendAnyway), h('button', { type: 'button', class: 'ghost', onclick: () => { state.confirm = 0; render(); } }, T.back))) : null,
   h('div', { class: editable() ? 'cols edit' : 'cols' },
    editable() ? whoBox() : null, choicesBox(), P.slots.length ? (calendarMode ? calendarBox() : desk && tableFits ? tableBox() : listBox()) : null, commentBox(), othersBox()),
-  agentBox(), h('p', { class: 'brand' }, 'Pickaday · severin.io')].flat().filter(Boolean));
+  h('p', { class: 'brand' }, 'Pickaday · severin.io')].flat().filter(Boolean));
  window.scrollTo(0, y);
  if (focusKey) { const el = app.querySelector(`[data-k="${focusKey}"]`); if (el) el.focus({ preventScroll: true }); }
  const bar = document.getElementById('bar');

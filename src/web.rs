@@ -1,7 +1,7 @@
 //! HTTP: the voting page, the vote, the calendar file, the link preview and the MCP door.
 
-use crate::App;
-use crate::model::{self, Answer, Vote, same_name};
+use crate::{App, VoteIn};
+use crate::model;
 use axum::Json;
 use axum::Router;
 use axum::extract::{Path, Query, State};
@@ -11,7 +11,6 @@ use axum::routing::{get, post};
 use chrono::Utc;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 const PAGE: &str = include_str!("../assets/page.html");
@@ -27,6 +26,8 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/og.png", get(|| async { ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "public, max-age=86400")], OG_PNG) }))
         .route("/icon.png", get(|| async { ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "public, max-age=86400")], ICON_PNG) }))
         .route("/mcp", post(mcp).get(|| async { (StatusCode::METHOD_NOT_ALLOWED, "POST JSON-RPC here") }))
+        .route("/agent/mcp", post(voter_mcp).get(|| async { (StatusCode::METHOD_NOT_ALLOWED, "POST JSON-RPC here (Pickaday voter MCP, no key)") }))
+        .route("/{code}/poll.json", get(poll_json))
         .route("/{code}", get(page))
         .route("/{code}/vote", post(vote))
         .route("/{code}/invite.ics", get(invite))
@@ -133,6 +134,8 @@ async fn page(State(app): State<Arc<App>>, Path(code): Path<String>, Query(q): Q
             ("BASE", &esc(&app.base_url)),
             ("TOKENS", TOKENS),
             ("DATA", &script_json(&data)),
+            ("AGENT", &crate::agent::text(&crate::agent::view(&app, p, Utc::now())).lines().map(esc).collect::<Vec<_>>().join("<br>\n")),
+            ("JSON", &esc(&format!("{}/poll.json", app.link(&p.code)))),
         ],
     );
     (
@@ -142,18 +145,6 @@ async fn page(State(app): State<Arc<App>>, Path(code): Path<String>, Query(q): Q
         .into_response()
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct VoteIn {
-    name: String,
-    email: Option<String>,
-    #[serde(default)]
-    ranking: Vec<String>,
-    #[serde(default)]
-    answers: BTreeMap<String, Answer>,
-    comment: Option<String>,
-    token: Option<String>,
-}
 
 fn err(status: StatusCode, code: &str) -> Response {
     (status, Json(json!({"error": code}))).into_response()
@@ -161,80 +152,17 @@ fn err(status: StatusCode, code: &str) -> Response {
 
 async fn vote(State(app): State<Arc<App>>, Path(code): Path<String>, Json(i): Json<VoteIn>) -> Response {
     let code = code.to_uppercase();
-    let now = Utc::now();
     let mut st = app.store.lock().await;
     let Some(p) = st.polls.get_mut(&code) else { return err(StatusCode::NOT_FOUND, "not_found") };
-    let name: String = i.name.trim().chars().filter(|c| !c.is_control()).take(60).collect();
-    if name.is_empty() {
-        return err(StatusCode::BAD_REQUEST, "name_missing");
-    }
-    let email = match i.email.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
-        None => None,
-        Some(e) if model::valid_email(e) => Some(e.to_string()),
-        Some(_) => return err(StatusCode::BAD_REQUEST, "email_invalid"),
+    let v = match app.cast_vote(p, i, Utc::now()) {
+        Ok(v) => v,
+        Err((status, code)) => return err(StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST), code),
     };
-    if i.answers.keys().any(|k| p.slot(k).is_none()) || i.ranking.iter().any(|k| p.choice(k).is_none()) {
-        return err(StatusCode::BAD_REQUEST, "unknown_option");
-    }
-    let mut ranking = vec![];
-    for r in i.ranking {
-        if !ranking.contains(&r) {
-            ranking.push(r);
-        }
-    }
-    if i.answers.is_empty() && ranking.is_empty() {
-        return err(StatusCode::BAD_REQUEST, "nothing_chosen");
-    }
-    let comment: Option<String> = i
-        .comment
-        .map(|c| c.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(300).collect::<String>())
-        .filter(|c| !c.is_empty());
-    let mine = i.token.as_deref().and_then(|t| p.votes.iter().position(|v| v.token == t));
-    // A changed vote is fine until the poll is closed; a new one also needs room and time.
-    if p.closed.is_some() || (mine.is_none() && !p.is_open(now)) {
-        return err(StatusCode::CONFLICT, "closed");
-    }
-    if p.votes.iter().enumerate().any(|(n, v)| Some(n) != mine && same_name(&v.name, &name)) {
-        return err(StatusCode::CONFLICT, "name_taken");
-    }
-    let (token, new_email) = match mine {
-        Some(n) => {
-            let v = &mut p.votes[n];
-            let new_email = email.is_some() && v.email != email;
-            v.name = name.clone();
-            v.email = email.clone();
-            v.ranking = ranking;
-            v.answers = i.answers;
-            v.comment = comment;
-            v.at = now;
-            (v.token.clone(), new_email)
-        }
-        None => {
-            if p.votes.len() >= model::MAX_VOTES {
-                return err(StatusCode::CONFLICT, "full");
-            }
-            let token = model::new_token();
-            p.votes.push(Vote { token: token.clone(), name: name.clone(), email: email.clone(), ranking, answers: i.answers, comment, at: now });
-            (token, email.is_some())
-        }
-    };
-    let link = app.personal_link(&code, &token);
-    if new_email {
-        let (s, t) = crate::mail::personal_link_mail(p, &name, &link);
-        app.send_mail(email.clone().unwrap(), s, t, None);
-    }
-    app.webhook(p, "vote");
-    if p.closed.is_none() && p.full() {
-        let send = !p.hold_invites;
-        app.finalize(p, now, send);
-    }
-    let me = p.votes.iter().find(|v| v.token == token).cloned();
-    let view = p.public_view(me.as_ref(), now);
     if let Err(e) = st.save(&code) {
         eprintln!("save {code}: {e}");
         return err(StatusCode::INTERNAL_SERVER_ERROR, "not_saved");
     }
-    Json(json!({"token": token, "link": link, "poll": view})).into_response()
+    Json(json!({"token": v.token, "link": v.link, "poll": v.view})).into_response()
 }
 
 async fn invite(State(app): State<Arc<App>>, Path(code): Path<String>) -> Response {
@@ -255,6 +183,35 @@ async fn invite(State(app): State<Arc<App>>, Path(code): Path<String>) -> Respon
 
 fn constant_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// The voter MCP: no key, like the page itself; every tool needs a poll link or code.
+async fn voter_mcp(State(app): State<Arc<App>>, body: String) -> Response {
+    let Ok(msg) = serde_json::from_str::<Value>(&body) else {
+        return Json(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}})).into_response();
+    };
+    match msg {
+        Value::Array(list) => {
+            let mut out = vec![];
+            for m in list.into_iter().take(20) {
+                if let Some(r) = crate::agent::handle(&app, m).await {
+                    out.push(r);
+                }
+            }
+            if out.is_empty() { StatusCode::ACCEPTED.into_response() } else { Json(Value::Array(out)).into_response() }
+        }
+        m => match crate::agent::handle(&app, m).await {
+            Some(r) => Json(r).into_response(),
+            None => StatusCode::ACCEPTED.into_response(),
+        },
+    }
+}
+
+async fn poll_json(State(app): State<Arc<App>>, Path(code): Path<String>) -> Response {
+    let code = code.to_uppercase();
+    let st = app.store.lock().await;
+    let Some(p) = st.polls.get(&code) else { return err(StatusCode::NOT_FOUND, "not_found") };
+    ([(header::CACHE_CONTROL, "no-store"), (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")], Json(crate::agent::view(&app, p, Utc::now()))).into_response()
 }
 
 async fn mcp(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> Response {

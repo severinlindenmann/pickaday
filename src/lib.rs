@@ -3,6 +3,7 @@
 //! Env: HOST PORT DATA_DIR BASE_PATH (set by orch publish) + PICKADAY_MCP_KEY PICKADAY_PUBLIC_URL
 //! PICKADAY_SMTP_URL PICKADAY_MAIL_FROM.
 
+pub mod agent;
 pub mod mail;
 pub mod mcp;
 pub mod model;
@@ -10,9 +11,33 @@ pub mod store;
 pub mod web;
 
 use chrono::{DateTime, Duration, Utc};
-use model::Poll;
+use model::{Answer, Poll, Vote, same_name};
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::net::IpAddr;
 use std::sync::Arc;
 use tokio::sync::Mutex;
+
+/// A vote as the page and the voters' assistants send it.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoteIn {
+    pub name: String,
+    pub email: Option<String>,
+    #[serde(default)]
+    pub ranking: Vec<String>,
+    #[serde(default)]
+    pub answers: BTreeMap<String, Answer>,
+    pub comment: Option<String>,
+    pub token: Option<String>,
+}
+
+/// A saved vote: the voter's token, their personal link and the page data as they now see it.
+pub struct Voted {
+    pub token: String,
+    pub link: String,
+    pub view: serde_json::Value,
+}
 
 pub struct App {
     pub store: Mutex<store::Store>,
@@ -43,16 +68,102 @@ impl App {
     }
 
     pub fn webhook(&self, poll: &Poll, event: &str) {
-        let Some(url) = poll.webhook_url.clone() else { return };
         let body = webhook_body(poll, event, &self.link(&poll.code));
-        let http = self.http.clone();
-        tokio::spawn(async move {
-            match http.post(&url).json(&body).timeout(std::time::Duration::from_secs(10)).send().await {
-                Ok(r) if !r.status().is_success() => eprintln!("webhook {url}: HTTP {}", r.status()),
-                Err(e) => eprintln!("webhook {url}: {e}"),
-                _ => {}
+        if let Some(url) = poll.webhook_url.clone() {
+            let http = self.http.clone();
+            let body = body.clone();
+            tokio::spawn(async move {
+                match http.post(&url).json(&body).timeout(std::time::Duration::from_secs(10)).send().await {
+                    Ok(r) if !r.status().is_success() => eprintln!("webhook {url}: HTTP {}", r.status()),
+                    Err(e) => eprintln!("webhook {url}: {e}"),
+                    _ => {}
+                }
+            });
+        }
+        // Voters' assistants: checked again at send time and pinned to the checked address.
+        for w in poll.watchers.iter().filter(|w| w.events.iter().any(|e| e == event)) {
+            let (url, body) = (w.url.clone(), body.clone());
+            tokio::spawn(async move {
+                let Some((host, addr)) = public_target(&url).await else { return eprintln!("watcher {url}: not a public address") };
+                let client = reqwest::Client::builder().resolve(&host, addr).redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(10)).build();
+                if let Ok(c) = client {
+                    if let Err(e) = c.post(&url).json(&body).send().await {
+                        eprintln!("watcher {url}: {e}");
+                    }
+                }
+            });
+        }
+    }
+
+    /// Check and save a vote (new, or changed with its token). The caller saves the store.
+    pub fn cast_vote(&self, p: &mut Poll, i: VoteIn, now: DateTime<Utc>) -> Result<Voted, (u16, &'static str)> {
+        let name: String = i.name.trim().chars().filter(|c| !c.is_control()).take(60).collect();
+        if name.is_empty() {
+            return Err((400, "name_missing"));
+        }
+        let email = match i.email.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
+            None => None,
+            Some(e) if model::valid_email(e) => Some(e.to_string()),
+            Some(_) => return Err((400, "email_invalid")),
+        };
+        if i.answers.keys().any(|k| p.slot(k).is_none()) || i.ranking.iter().any(|k| p.choice(k).is_none()) {
+            return Err((400, "unknown_option"));
+        }
+        let mut ranking = vec![];
+        for r in i.ranking {
+            if !ranking.contains(&r) {
+                ranking.push(r);
             }
-        });
+        }
+        if i.answers.is_empty() && ranking.is_empty() {
+            return Err((400, "nothing_chosen"));
+        }
+        let comment: Option<String> = i
+            .comment
+            .map(|c| c.trim().chars().filter(|c| !c.is_control() || *c == '\n').take(300).collect::<String>())
+            .filter(|c| !c.is_empty());
+        let mine = i.token.as_deref().and_then(|t| p.votes.iter().position(|v| v.token == t));
+        // A changed vote is fine until the poll is closed; a new one also needs room and time.
+        if p.closed.is_some() || (mine.is_none() && !p.is_open(now)) {
+            return Err((409, "closed"));
+        }
+        if p.votes.iter().enumerate().any(|(n, v)| Some(n) != mine && same_name(&v.name, &name)) {
+            return Err((409, "name_taken"));
+        }
+        let (token, new_email) = match mine {
+            Some(n) => {
+                let v = &mut p.votes[n];
+                let new_email = email.is_some() && v.email != email;
+                v.name = name.clone();
+                v.email = email.clone();
+                v.ranking = ranking;
+                v.answers = i.answers;
+                v.comment = comment;
+                v.at = now;
+                (v.token.clone(), new_email)
+            }
+            None => {
+                if p.votes.len() >= model::MAX_VOTES {
+                    return Err((409, "full"));
+                }
+                let token = model::new_token();
+                p.votes.push(Vote { token: token.clone(), name: name.clone(), email: email.clone(), ranking, answers: i.answers, comment, at: now });
+                (token, email.is_some())
+            }
+        };
+        let link = self.personal_link(&p.code, &token);
+        if new_email {
+            let (s, t) = crate::mail::personal_link_mail(p, &name, &link);
+            self.send_mail(email.clone().unwrap(), s, t, None);
+        }
+        self.webhook(p, "vote");
+        if p.closed.is_none() && p.full() {
+            let send = !p.hold_invites;
+            self.finalize(p, now, send);
+        }
+        let me = p.votes.iter().find(|v| v.token == token).cloned();
+        let view = p.public_view(me.as_ref(), now);
+        Ok(Voted { token, link, view })
     }
 
     /// Close (if not yet), settle the winner, mail the invites once and call the webhook.
@@ -127,6 +238,37 @@ pub fn invite_list(poll: &Poll) -> Vec<(String, String)> {
         }
     }
     out
+}
+
+/// Not loopback, private, link-local, shared (100.64/10), multicast or unspecified.
+pub fn public_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(a) => {
+            let o = a.octets();
+            !(a.is_private() || a.is_loopback() || a.is_link_local() || a.is_broadcast() || a.is_documentation() || a.is_unspecified() || a.is_multicast() || o[0] == 0 || (o[0] == 100 && (o[1] & 0xc0) == 64))
+        }
+        IpAddr::V6(a) => {
+            let s = a.segments();
+            if let Some(v4) = a.to_ipv4_mapped() {
+                return public_ip(IpAddr::V4(v4));
+            }
+            !(a.is_loopback() || a.is_unspecified() || a.is_multicast() || (s[0] & 0xfe00) == 0xfc00 || (s[0] & 0xffc0) == 0xfe80)
+        }
+    }
+}
+
+/// An https URL whose host resolves only to public addresses: the host and the address to connect to.
+pub async fn public_target(url: &str) -> Option<(String, std::net::SocketAddr)> {
+    let u = reqwest::Url::parse(url).ok()?;
+    if u.scheme() != "https" || !u.username().is_empty() || u.password().is_some() {
+        return None;
+    }
+    let host = u.host_str()?.to_string();
+    let addrs: Vec<_> = tokio::net::lookup_host((host.as_str(), u.port_or_known_default()?)).await.ok()?.collect();
+    if addrs.is_empty() || !addrs.iter().all(|a| public_ip(a.ip())) {
+        return None;
+    }
+    Some((host, addrs[0]))
 }
 
 pub fn webhook_body(poll: &Poll, event: &str, link: &str) -> serde_json::Value {

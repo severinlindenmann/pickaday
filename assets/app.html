@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pickaday</title>
+<style>
+:root{--bg:#fff;--surface:#fafbfc;--line:#e6e8ec;--line-strong:#cfd3d9;--text:#16181d;--muted:#626772;--accent:#d13b2e;--on-accent:#fff;--ok:#1f8a5b;--on-ok:#fff;--ok-soft:rgba(31,138,91,.12);--warn:#b5541a;--warn-soft:rgba(181,84,26,.12);--warn-strong:#9a4512;--ink:#16181d;--on-ink:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#0f1115;--surface:#161920;--line:#23262d;--line-strong:#353a43;--text:#e9ecf1;--muted:#969ca8;--accent:#ff6b5a;--on-accent:#16181d;--ok:#4cc38a;--on-ok:#0f1115;--ok-soft:rgba(76,195,138,.14);--warn:#f07a2e;--warn-soft:rgba(240,122,46,.14);--warn-strong:#f07a2e;--ink:#e9ecf1;--on-ink:#0f1115;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif}
+main{padding:14px 16px 16px;max-width:640px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0}
+h1{font-size:20px;line-height:1.2;margin:2px 0 4px}
+.muted{color:var(--muted)}
+.meta{font-size:13px;color:var(--muted);margin:0 0 10px}
+h2{font-size:14px;margin:14px 0 6px}
+input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);color:var(--text);min-height:40px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin-bottom:6px;font:inherit;color:inherit;cursor:pointer}
+.opt b{display:block}.opt small{color:var(--muted)}
+.opt .n{margin-left:auto;width:30px;height:30px;border-radius:50%;border:2px dashed var(--line-strong);display:grid;place-items:center;font-weight:700;flex:none}
+.opt.on{border-color:var(--ok);background:var(--ok-soft)}.opt.on .n{border:0;background:var(--ok);color:var(--on-ok)}
+.d{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.d .w{flex:1;min-width:0}.d .w small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;gap:4px}
+.seg button{width:38px;height:34px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg);color:var(--text);font:700 15px/1 inherit;cursor:pointer}
+.seg button[aria-pressed=true].yes{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
+.seg button[aria-pressed=true].maybe{background:var(--warn-soft);border-color:var(--warn);color:var(--warn-strong)}
+.seg button[aria-pressed=true].no{background:var(--text);border-color:var(--text);color:var(--bg)}
+.link{border:0;background:none;color:var(--text);text-decoration:underline;padding:6px 0;font:inherit;cursor:pointer}
+.bar{display:flex;align-items:center;gap:10px;margin-top:14px}
+.bar small{flex:1;color:var(--muted)}
+.cta{min-height:42px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:700 15px/1 inherit;padding:0 20px;cursor:pointer}
+.cta:disabled{opacity:.5}
+.ghost{min-height:36px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);color:var(--text);font:600 14px/1 inherit;padding:0 12px;cursor:pointer}
+.note{border-radius:8px;padding:10px 12px;margin:10px 0}
+.note.ok{background:var(--ok-soft)}.note.err{background:var(--warn-soft)}
+.final{border-left:3px solid var(--accent);background:var(--surface);border-radius:8px;padding:10px 12px;margin:8px 0}
+.final .big{font-size:17px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 7px;background:var(--ink);color:var(--on-ink);margin-left:6px;vertical-align:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="root"><p class="muted">Pickaday …</p></main>
+<script>
+"use strict";
+// MCP App (io.modelcontextprotocol/ui): talks to the host by postMessage JSON-RPC; voting goes through tools/call.
+let nextId = 1, poll = null, prefill = {}, input = {};
+const pending = {};
+const st = { token: null, name: '', email: '', answers: {}, ranking: [], all: false, busy: false, done: null, error: null };
+function rpc(method, params) {
+ const id = nextId++;
+ window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+ return new Promise((res, rej) => { pending[id] = { res, rej }; });
+}
+function notify(method, params) { window.parent.postMessage({ jsonrpc: '2.0', method, params: params || {} }, '*'); }
+function theme(ctx) { if (ctx && ctx.theme) document.documentElement.dataset.theme = ctx.theme === 'dark' ? 'dark' : 'light'; }
+window.addEventListener('message', ev => {
+ if (ev.source !== window.parent) return;
+ const m = ev.data;
+ if (!m || m.jsonrpc !== '2.0') return;
+ if (m.id != null && !m.method) { const p = pending[m.id]; if (p) { delete pending[m.id]; m.error ? p.rej(m.error) : p.res(m.result); } return; }
+ if (m.method === 'ui/notifications/tool-input') { input = (m.params && m.params.arguments) || {}; usePrefill(input); render(); }
+ else if (m.method === 'ui/notifications/tool-result') { const sc = m.params && m.params.structuredContent; if (sc && sc.poll) { poll = sc.poll; usePrefill(sc.prefill || {}); render(); } }
+ else if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
+ else if (m.id != null) window.parent.postMessage({ jsonrpc: '2.0', id: m.id, result: {} }, '*'); // ping, teardown
+});
+function usePrefill(p) {
+ if (!p) return;
+ if (p.name && !st.name) st.name = String(p.name).slice(0, 60);
+ if (p.email && !st.email) st.email = String(p.email).slice(0, 200);
+ if (p.answers && typeof p.answers === 'object') for (const [k, v] of Object.entries(p.answers)) if (['yes', 'maybe', 'no'].includes(v) && !st.answers[k]) st.answers[k] = v;
+ if (Array.isArray(p.ranking) && !st.ranking.length) st.ranking = p.ranking.map(String);
+}
+const L = () => poll && poll.language === 'de' ? {
+ open: 'Offen', voted: n => n == 1 ? '1 Person hat abgestimmt' : `${n} Personen haben abgestimmt`, settled: 'Es steht fest', name: 'Dein Name', email: 'E-Mail (freiwillig, für die Einladung)',
+ rank: 'Was gefällt dir am besten? (in deiner Reihenfolge antippen)', when: 'Wann kannst du?', yes: 'Ja', maybe: 'Wenn nötig', no: 'Nein', vote: 'Abstimmen', all: n => `Alle ${n} Termine zeigen`,
+ left: n => n == 1 ? '1 Termin offen' : n ? `${n} Termine offen` : 'Alles ausgefüllt', saved: 'Gespeichert. Danke!', change: 'Antwort ansehen oder ändern', cal: 'Zum Kalender', map: 'Karte', openPoll: 'Umfrage öffnen', closed: 'Die Abstimmung ist zu Ende.', can: n => n == 1 ? 'kann' : 'können', save: 'Speichern', needName: 'Bitte zuerst deinen Namen.'
+} : {
+ open: 'Open', voted: n => n == 1 ? '1 person has voted' : `${n} people have voted`, settled: 'It’s settled', name: 'Your name', email: 'E-mail (optional, for the invite)',
+ rank: 'What do you like best? (tap in your order)', when: 'When can you?', yes: 'Yes', maybe: 'If need be', no: 'No', vote: 'Vote', all: n => `Show all ${n} dates`,
+ left: n => n == 1 ? '1 date left' : n ? `${n} dates left` : 'All filled in', saved: 'Saved. Thank you!', change: 'See or change the answer', cal: 'Add to calendar', map: 'Map', openPoll: 'Open the poll', closed: 'Voting has ended.', can: () => 'can', save: 'Save', needName: 'Please add your name first.'
+};
+function h(tag, attrs, ...kids) {
+ const el = document.createElement(tag);
+ for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v); }
+ for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+ return el;
+}
+// "Fr., 5. Feb., 19:00–22:00" in the poll's language
+function when(d) {
+ if (!d.date) return d.when;
+ const day = new Intl.DateTimeFormat(poll.language === 'de' ? 'de-CH' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d.date + 'T00:00:00Z'));
+ return d.start ? `${day}, ${d.start}${d.end ? '–' + d.end : ''}` : day;
+}
+const openLink = url => rpc('ui/open-link', { url }).catch(() => {});
+function render() {
+ const root = document.getElementById('root');
+ if (!poll) return;
+ const t = L(), kids = [];
+ document.documentElement.lang = poll.language === 'de' ? 'de' : 'en';
+ kids.push(h('p', { class: 'eyebrow' }, poll.organizer ? `Pickaday · ${poll.organizer}` : 'Pickaday'), h('h1', {}, poll.title));
+ kids.push(h('p', { class: 'meta' }, [poll.description, poll.place, poll.open ? t.voted(poll.voters) : null].filter(Boolean).join(' · ')));
+ if (poll.settled) {
+  const s = poll.settled;
+  kids.push(h('div', { class: 'final' }, h('p', { class: 'eyebrow' }, t.settled), h('div', { class: 'big' }, s.when), s.option ? h('div', {}, s.option) : null, s.place && s.place !== s.option ? h('div', {}, s.place) : null, s.note ? h('div', { class: 'muted' }, s.note) : null,
+   h('div', { class: 'btns' }, h('button', { class: 'ghost', onclick: () => openLink(s.calendar_file) }, t.cal), s.map_url ? h('button', { class: 'ghost', onclick: () => openLink(s.map_url) }, t.map) : null, h('button', { class: 'ghost', onclick: () => openLink(poll.url) }, t.openPoll))));
+ }
+ if (st.done) kids.push(h('div', { class: 'note ok' }, h('b', {}, t.saved), ' ', h('button', { class: 'link', onclick: () => openLink(st.done) }, t.change)));
+ if (st.error) kids.push(h('div', { class: 'note err', role: 'alert' }, st.error));
+ if (!poll.open) { if (!poll.settled) kids.push(h('p', {}, t.closed)); root.replaceChildren(...kids); size(); return; }
+ const name = h('input', { placeholder: t.name, 'aria-label': t.name, maxlength: 60, autocomplete: 'name' }); name.value = st.name; name.oninput = () => { st.name = name.value; };
+ const email = h('input', { placeholder: t.email, 'aria-label': t.email, type: 'email', autocomplete: 'email' }); email.value = st.email; email.oninput = () => { st.email = email.value; };
+ kids.push(h('div', { class: 'row2' }, name, email));
+ if (poll.options.length) {
+  kids.push(h('h2', {}, t.rank));
+  for (const o of poll.options) {
+   const pos = st.ranking.indexOf(o.id);
+   kids.push(h('button', { class: `opt ${pos >= 0 ? 'on' : ''}`, 'aria-pressed': pos >= 0 ? 'true' : 'false', onclick: () => { const i = st.ranking.indexOf(o.id); i >= 0 ? st.ranking.splice(i, 1) : st.ranking.push(o.id); render(); } },
+    h('span', {}, h('b', {}, o.title, o.id === poll.leading_option ? h('span', { class: 'tag' }, poll.language === 'de' ? 'Führt' : 'Leading') : null), o.description ? h('small', {}, o.description) : null), h('span', { class: 'n' }, pos >= 0 ? pos + 1 : '')));
+  }
+ }
+ if (poll.dates.length) {
+  kids.push(h('h2', {}, t.when));
+  const many = poll.dates.length > 30;
+  const shown = many && !st.all ? poll.dates.filter(d => st.answers[d.id] || d.id === poll.leading_date).slice(0, 30) : poll.dates;
+  for (const d of shown) {
+   const a = st.answers[d.id];
+   const label = when(d);
+   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': label });
+   for (const [k, sign] of [['yes', '✓'], ['maybe', '?'], ['no', '✕']]) seg.append(h('button', { class: k, title: t[k], 'aria-label': `${label}: ${t[k]}`, 'aria-pressed': a === k ? 'true' : 'false', onclick: () => { st.answers[d.id] === k ? delete st.answers[d.id] : st.answers[d.id] = k; render(); } }, sign));
+   const who = d.yes ? `${d.can.slice(0, 2).join(', ')}${d.yes > 2 ? ` +${d.yes - 2}` : ''} ${t.can(d.yes)}${d.maybe ? ` · ${d.maybe} ?` : ''}` : (d.maybe ? `${d.maybe} ?` : '');
+   kids.push(h('div', { class: 'd' }, h('div', { class: 'w' }, h('span', {}, label, d.id === poll.leading_date ? h('span', { class: 'tag' }, poll.language === 'de' ? 'Am besten' : 'Best') : null), who ? h('small', {}, who) : null), seg));
+  }
+  if (many) kids.push(h('button', { class: 'link', onclick: () => { st.all = !st.all; render(); } }, st.all ? '–' : t.all(poll.dates.length)));
+ }
+ const left = poll.dates.length <= 30 ? poll.dates.filter(d => !st.answers[d.id]).length : 0;
+ kids.push(h('div', { class: 'bar' }, h('small', {}, t.left(left)), h('button', { class: 'cta', disabled: st.busy, onclick: submit }, st.token ? t.save : t.vote)));
+ root.replaceChildren(...kids);
+ size();
+}
+async function submit() {
+ const t = L();
+ st.error = null;
+ if (!st.name.trim()) { st.error = t.needName; render(); return; }
+ st.busy = true; render();
+ try {
+  const r = await rpc('tools/call', { name: 'vote', arguments: { poll: poll.code, name: st.name.trim(), email: st.email.trim() || undefined, answers: st.answers, ranking: st.ranking, token: st.token || undefined } });
+  if (r && r.isError) st.error = (r.content && r.content[0] && r.content[0].text) || 'Error';
+  else {
+   const sc = (r && r.structuredContent) || {};
+   st.done = sc.personal_link || poll.url;
+   st.token = sc.token || st.token;
+   if (sc.poll) poll = sc.poll;
+   const picked = Object.entries(st.answers).map(([id, a]) => `${id}: ${a}`).join('; ');
+   rpc('ui/update-model-context', { content: [{ type: 'text', text: `The person voted in the Pickaday poll "${poll.title}" as ${st.name.trim()}. Answers: ${picked || '-'}. Ranking: ${st.ranking.join(', ') || '-'}. Their personal link: ${st.done}` }] }).catch(() => {});
+  }
+ } catch (e) { st.error = (e && e.message) || 'Error'; }
+ st.busy = false; render();
+}
+function size() { notify('ui/notifications/size-changed', { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }); }
+rpc('ui/initialize', { protocolVersion: '2026-01-26', capabilities: {}, clientInfo: { name: 'pickaday', version: '1' }, appCapabilities: {} })
+ .then(r => { theme(r && r.hostContext); notify('ui/notifications/initialized'); })
+ .catch(() => notify('ui/notifications/initialized'));
+if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+</script>
+</body>
+</html>

@@ -14,7 +14,8 @@ and `choices` when people should rank options such as places or activities (each
 At the end (deadline, max_voters reached, or close_poll) the best date wins and everyone with an e-mail gets a calendar invite. \
 close_poll can add the exact time, the place (a Google Maps link is made from it) and a note; they go into the invite and the mail. \
 Set hold_invites on a poll when the owner wants to add those details before invites go out. \
-Write titles and descriptions in the poll's language (de or en), short and friendly.";
+Write titles and descriptions in the poll's language (de or en), short and friendly. \
+Voters' own assistants use the page text, /<CODE>/poll.json or the keyless voter MCP at /agent/mcp (read_poll, vote, watch).";
 
 fn tools() -> Value {
     let person = json!({"type": "object", "properties": {"name": {"type": "string"}, "email": {"type": "string"}}, "required": ["name"]});
@@ -350,6 +351,7 @@ pub async fn call(app: &App, name: &str, args: Value, now: DateTime<Utc>) -> Res
                 final_end: None,
                 final_note: None,
                 hold_invites: false,
+                watchers: vec![],
                 invites_sent: false,
                 keep_days: 60,
             };
