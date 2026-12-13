@@ -132,21 +132,68 @@ input[aria-invalid=true]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var
 .switch{display:inline-flex;margin-left:auto;border:2px solid var(--line-strong);border-radius:999px;padding:2px;gap:2px}
 .switch button{min-height:44px;border:0;border-radius:999px;background:none;padding:0 14px;font-size:16px;font-weight:600;color:var(--muted)}
 .switch button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
-/* desktop: favourites on the left, dates on the right, the vote button stays in reach */
+/* the whole table of answers, desktop only */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.matrix{border-collapse:collapse;width:100%;font-size:15px}
+.matrix th,.matrix td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap;height:44px}
+.matrix thead th{vertical-align:bottom;font-weight:600;line-height:1.25;padding-top:10px}
+.matrix thead th b{display:block;font-size:16px}
+.matrix thead th small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.matrix tbody th,.matrix tfoot th{text-align:left;position:sticky;left:0;z-index:1;background:var(--surface);font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;padding-left:14px}
+.matrix td.yes{background:var(--ok-soft);color:var(--ok);font-weight:700}
+.matrix td.maybe{background:var(--warn-soft);color:var(--warn-strong);font-weight:700}
+.matrix td.no{color:var(--faint)}
+.matrix th.best{color:var(--accent)}
+.matrix .best{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}
+.matrix tr.you th{font-weight:700}
+.matrix tr.you td,.matrix tr.you th{border-top:2px solid var(--line-strong)}
+.matrix tfoot td b{font-size:16px}.matrix tfoot td small{color:var(--muted)}
+.matrix tr:last-child>*{border-bottom:0}
+.cell{width:44px;height:36px;border:2px solid var(--line-strong);border-radius:6px;background:var(--bg);font-weight:700;font-size:18px;padding:0}
+.cell.yes{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
+.cell.maybe{background:var(--warn-soft);border-color:var(--warn);color:var(--warn-strong)}
+.cell.no{background:var(--text);border-color:var(--text);color:var(--bg)}
+.cals{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+input:focus-visible,textarea:focus-visible{outline-color:var(--text)}
+/* desktop: more on one screen, smaller controls, a table and every month at once */
 @media (min-width:960px){
- .wrap{max-width:1120px;padding:32px 32px 140px}
- .wrap>h1,.wrap>.lead,.wrap>.meta{max-width:760px}
- h1{font-size:40px}
- .cols.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:56px;align-items:start}
- .cols:not(.two){max-width:640px}
- .note,.final{max-width:760px}
- .day{min-height:64px}
- .sticky .in{max-width:1056px;flex-direction:row;align-items:center;gap:20px}
- .sticky small{text-align:right;flex:1}
- .cta{min-width:280px}
- .agentline{max-width:760px}
- .opt:hover,.seg button:hover,.names button:hover{border-color:var(--text)}
+ body{font-size:17px}
+ .wrap{max-width:1200px;padding:28px 32px 120px}
+ .wrap>h1,.wrap>.lead,.wrap>.meta,.note,.final,.agentline{max-width:780px}
+ h1{font-size:36px}
+ .lead{font-size:18px}.meta{font-size:15px}
+ .sec{margin-top:28px}
+ .label{font-size:20px}
+ .edit .who>.label::before,.edit .opts>.label::before,.edit .dates>.label::before,.edit .more>.label::before{width:28px;height:28px;font-size:15px}
+ .hint{font-size:15px}
+ .who .stack{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+ .who input{max-width:340px}
+ .names button{min-height:44px;font-size:16px;padding:0 16px;border-width:1px}
+ input,textarea{min-height:48px;font-size:17px;border-width:1px}
+ .more textarea{max-width:780px}
+ .optlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+ .opt{grid-template-columns:64px 1fr 46px;min-height:84px;margin:0;border-width:1px}
+ .opt .pic,.opt img{width:64px;height:64px}
+ .opt strong{font-size:17px}.opt small{font-size:14px}
+ .opt .links a{min-height:32px;font-size:14px}
+ .rank{width:44px;height:44px;font-size:18px;border-width:2px}
+ .datelist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+ .date{margin:0;padding:12px;border-width:1px}
+ .date strong{font-size:17px}.date .t{font-size:15px}
+ .seg{gap:6px;margin-top:8px}
+ .seg button{min-height:42px;flex-direction:row;gap:6px;font-size:15px;border-width:1px}
+ .seg button::before{font-size:17px}
+ .cals .cal{padding:8px}
+ .cals .cal h3{font-size:16px;margin:2px 4px 8px}
+ .cals .day{min-height:34px;font-size:15px;border-radius:6px}
+ .cals .wd{font-size:12px;padding:2px 0}
+ .switch button{min-height:36px;font-size:15px}
+ .sticky .in{max-width:1136px;flex-direction:row;align-items:center;gap:20px}
+ .sticky small{text-align:right;flex:1;font-size:16px}
+ .cta{min-height:50px;font-size:18px;min-width:240px}
+ .opt:hover,.seg button:hover,.names button:hover,.cell:hover{border-color:var(--text)}
  .day.open:not(.yes):not(.maybe):hover{box-shadow:inset 0 0 0 2px var(--text)}
+}
 }
 </style>
 </head>
@@ -169,8 +216,8 @@ const BASE = "{{BASE}}";
 const LANG = document.documentElement.lang === 'en' ? 'en' : 'de';
 const T = {
  de: {by:'Pickaday', until:'Abstimmen bis', voted:(n,m)=>n==0?'Noch niemand hat abgestimmt':m?`${n} von ${m} haben abgestimmt`:(n==1?'1 Person hat abgestimmt':`${n} Personen haben abgestimmt`), self:'Hast du einen KI-Assistenten?', selfText:'Er kann das mit deinem Kalender für dich ausfüllen.', copyPrompt:'Prompt kopieren', prefilled:'Dein Assistent hat das vorausgefüllt. Prüfe es und drück dann «Abstimmen».', copied:'Kopiert',
-  who:'Wer bist du?', someone:'Jemand anderes', addEmail:'+ E-Mail für die Kalender-Einladung', name:'Dein Name', email:'E-Mail (freiwillig, für die Einladung)', rankTitle:'Was gefällt dir am besten? (freiwillig)', rankDone:'So steht es: Favoriten', whenDone:'So steht es: Termine', rankHint:'Tippe in deiner Reihenfolge an: zuerst deinen Favoriten. Nochmals tippen nimmt es weg.', reset:'Neu ordnen', what:'Was ist das?', where:'Wo?',
-  whenTitle:'Wann kannst du?', viewList:'Liste', viewCal:'Kalender', viewAs:'Ansicht', yes:'Ja', maybe:'Wenn nötig', no:'Nein', allYes:'Überall Ja', bestTag:'Am besten', yesN:n=>`${n} ja`, maybeN:n=>`${n} wenn nötig`, more:'Noch etwas?', commentPh:'z. B. «Nur ab 14 Uhr»',
+  who:'Wer bist du?', someone:'Jemand anderes', addEmail:'+ E-Mail für die Kalender-Einladung', name:'Dein Name', email:'E-Mail (freiwillig, für die Einladung)', rankTitle:'Was gefällt dir am besten?', rankDone:'So steht es: Favoriten', whenDone:'So steht es: Termine', rankHint:'Freiwillig. Tippe in deiner Reihenfolge an: zuerst deinen Favoriten. Nochmals tippen nimmt es weg.', reset:'Neu ordnen', what:'Was ist das?', where:'Wo?',
+  whenTitle:'Wann kannst du?', viewList:'Liste', viewTable:'Tabelle', viewCal:'Kalender', viewAs:'Ansicht', you:'Du', cellHint:'Klick auf dein Feld: ✓ → ? → ✕ → leer.', yesSum:'Zusagen', yes:'Ja', maybe:'Wenn nötig', no:'Nein', allYes:'Überall Ja', bestTag:'Am besten', yesN:n=>`${n} ja`, maybeN:n=>`${n} wenn nötig`, more:'Noch etwas?', commentPh:'z. B. «Nur ab 14 Uhr»',
   send:'Abstimmen', save:'Speichern', status:(r,rn,d,dn)=>[rn?`Favoriten ${r} von ${rn}`:'',dn?`Termine ${d} von ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Fertig. Danke, ${n}!`, saved:'Deine Antwort ist gespeichert.', edit:'Antwort ändern', yourLink:'Mit diesem Link kannst du deine Antwort später ändern.', copyLink:'Link an mich schicken', emptyLeft:n=>n==1?'1 Termin ist noch leer. Trotzdem abstimmen?':`${n} Termine sind noch leer. Trotzdem abstimmen?`, sendAnyway:'Ja, abstimmen', back:'Zurück', picked:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, open:n=>n==1?'Noch 1 Termin offen':`Noch ${n} Termine offen`, allDone:'Alles ausgefüllt', favs:n=>`${n} Favoriten gewählt`, prev:'Vorheriger Monat', next:'Nächster Monat', mailed:'Wir haben dir den Link auch gemailt.',
   errName:'Bitte schreib zuerst deinen Namen.', errNothing:'Wähle mindestens einen Termin oder Favoriten.', errTaken:n=>`${n} hat schon abgestimmt. Bist du das? Dann tippe auf dem Handy, mit dem du abgestimmt hast, auf «Antwort ändern»${P.organizer ? ', oder frag ' + P.organizer : ''}. Sonst ergänze z. B. den Anfangsbuchstaben vom Nachnamen.`, errFull:'Alle haben abgestimmt, die Abstimmung ist zu Ende.', closedTag:'Steht fest', notPicked:'nicht gewählt', errClosed:'Die Abstimmung ist schon zu Ende.', errEmail:'Die E-Mail-Adresse stimmt nicht ganz.', errNet:'Das hat nicht geklappt. Bitte nochmals versuchen.',
@@ -179,8 +226,8 @@ const T = {
   tzNote:tz=>`Zeiten in ${tz}-Zeit`, hidden:'Die Stimmen der anderen siehst du, sobald du abgestimmt hast.', allDay:'ganzer Tag', changeVote:'Du änderst deine Stimme.',
   prompt:(list, opts, url) => `Hilf mir bei einer Terminumfrage. Schau in meinem Kalender nach, an welchen Terminen ich kann.\n\nUmfrage: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nOrt: ' + P.location : ''}\n\nTermine (ID: Tag, Zeit in ${tzCity}):\n${list}${opts ? `\n\nOrdne auch diese Optionen nach meinen Vorlieben, die liebste zuerst (frag mich, wenn du es nicht weisst):\n${opts}` : ''}\n\nAntworte mir mit diesem Link, ausgefüllt mit den IDs (mit Komma getrennt; «maybe» = nur wenn es sein muss):\n${url}\n\nIch öffne ihn, prüfe alles und stimme selbst ab.`},
  en: {by:'Pickaday', until:'Vote until', voted:(n,m)=>n==0?'No votes yet':m?`${n} of ${m} have voted`:(n==1?'1 person has voted':`${n} people have voted`), self:'Have an AI assistant?', selfText:'It can fill this in for you from your calendar.', copyPrompt:'Copy prompt', prefilled:'Your assistant filled this in. Check it, then press “Vote”.', copied:'Copied',
-  who:'Who are you?', someone:'Someone else', addEmail:'+ E-mail for the calendar invite', name:'Your name', email:'E-mail (optional, for the invite)', rankTitle:'What do you like best? (optional)', rankDone:'Where it stands: favourites', whenDone:'Where it stands: dates', rankHint:'Tap them in your order: your favourite first. Tap again to take it out.', reset:'Start over', what:'What is it?', where:'Where?',
-  whenTitle:'When can you?', viewList:'List', viewCal:'Calendar', viewAs:'View', yes:'Yes', maybe:'If need be', no:'No', allYes:'Yes to all', bestTag:'Best', yesN:n=>`${n} yes`, maybeN:n=>`${n} if need be`, more:'Anything else?', commentPh:'e.g. “Only after 2 pm”',
+  who:'Who are you?', someone:'Someone else', addEmail:'+ E-mail for the calendar invite', name:'Your name', email:'E-mail (optional, for the invite)', rankTitle:'What do you like best?', rankDone:'Where it stands: favourites', whenDone:'Where it stands: dates', rankHint:'Optional. Tap them in your order: your favourite first. Tap again to take it out.', reset:'Start over', what:'What is it?', where:'Where?',
+  whenTitle:'When can you?', viewList:'List', viewTable:'Table', viewCal:'Calendar', viewAs:'View', you:'You', cellHint:'Click your cell: ✓ → ? → ✕ → empty.', yesSum:'Yes', yes:'Yes', maybe:'If need be', no:'No', allYes:'Yes to all', bestTag:'Best', yesN:n=>`${n} yes`, maybeN:n=>`${n} if need be`, more:'Anything else?', commentPh:'e.g. “Only after 2 pm”',
   send:'Vote', save:'Save', status:(r,rn,d,dn)=>[rn?`Favourites ${r} of ${rn}`:'',dn?`Dates ${d} of ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Done. Thanks, ${n}!`, saved:'Your answer is saved.', edit:'Change answer', yourLink:'With this link you can change your answer later.', copyLink:'Send the link to me', emptyLeft:n=>n==1?'1 date is still empty. Vote anyway?':`${n} dates are still empty. Vote anyway?`, sendAnyway:'Yes, vote', back:'Back', picked:n=>n==1?'1 day picked':`${n} days picked`, open:n=>n==1?'1 date left':`${n} dates left`, allDone:'All filled in', favs:n=>`${n} favourites picked`, prev:'Previous month', next:'Next month', mailed:'We also sent you the link by e-mail.',
   errName:'Please write your name first.', errNothing:'Pick at least one date or favourite.', errTaken:n=>`${n} has already voted. Is that you? Then tap “Change answer” on the phone you voted with${P.organizer ? ', or ask ' + P.organizer : ''}. Otherwise add, say, the first letter of your last name.`, errFull:'Everyone has voted, so voting has ended.', closedTag:'Final', notPicked:'not picked', errClosed:'Voting has ended.', errEmail:'That e-mail address does not look right.', errNet:'That did not work. Please try again.',
@@ -239,6 +286,10 @@ const spanDays = P.slots.length ? (utcDate(P.slots[P.slots.length - 1].date) - u
 // The calendar shows one answer per day, so it needs at most one slot per day.
 const canCalendar = P.slots.length > 1 && !P.slots.some((s, i) => i && P.slots[i - 1].date === s.date);
 const longPoll = P.slots.length > 14 || spanDays > 62;
+const deskQuery = window.matchMedia('(min-width: 960px)');
+let desk = deskQuery.matches;
+// A table needs a column per date: with many dates the desktop keeps the list.
+const tableFits = P.slots.length <= 31;
 let calendarMode = canCalendar && (P.view === 'calendar' || (P.view !== 'list' && longPoll));
 const expectedN = P.max_voters || (P.expected.length || null);
 
@@ -312,7 +363,7 @@ function whoBox() {
 }
 function choicesBox() {
  if (!P.choices.length) return null;
- const list = h('div', {});
+ const list = h('div', { class: 'optlist' });
  const order = results && !editable() ? results.choices.map(r => P.choices.find(c => c.id === r.id)) : P.choices;
  for (const c of order) {
   const pos = state.ranking.indexOf(c.id), r = resChoice(c.id);
@@ -337,14 +388,35 @@ function tzNote() {
 function viewSwitch() {
  if (!canCalendar) return null;
  const b = (cal, label) => h('button', { type: 'button', 'data-k': cal ? 'view-cal' : 'view-list', 'aria-pressed': calendarMode === cal ? 'true' : 'false', onclick: () => { calendarMode = cal; render(); } }, label);
- return h('div', { class: 'switch', role: 'group', 'aria-label': T.viewAs }, b(false, T.viewList), b(true, T.viewCal));
+ return h('div', { class: 'switch', role: 'group', 'aria-label': T.viewAs }, b(false, desk && tableFits ? T.viewTable : T.viewList), b(true, T.viewCal));
 }
 function datesLabel() { return h('div', { class: 'label' }, h('span', {}, editable() ? T.whenTitle : T.whenDone), viewSwitch()); }
+const SIGN = { yes: '✓', maybe: '?', no: '✕' };
+const NEXT = { undefined: 'yes', yes: 'maybe', maybe: 'no', no: undefined };
+function tableBox() {
+ const best = !P.open && P.final_slot ? P.final_slot : results && P.voter_count ? results.best_slot : null;
+ const wd = new Intl.DateTimeFormat(LOC, { weekday: 'short', timeZone: 'UTC' }), dm = new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+ const head = h('tr', {}, h('th', { scope: 'col' }), P.slots.map(s => h('th', { scope: 'col', class: s.id === best ? 'best' : '' },
+  h('small', {}, wd.format(utcDate(s.date))), h('b', {}, dm.format(utcDate(s.date))), s.start ? h('small', {}, slotTime(s)) : null)));
+ const rows = [];
+ const mine = me ? me.name : null;
+ if (P.show_results) for (const v of P.votes) {
+  if (v.name === mine && editable()) continue;
+  rows.push(h('tr', {}, h('th', { scope: 'row' }, v.name), P.slots.map(s => { const a = v.answers[s.id]; return h('td', { class: `${a || ''} ${s.id === best ? 'best' : ''}`, title: a ? T[a] : '' }, a ? SIGN[a] : ''); })));
+ }
+ if (editable()) rows.push(h('tr', { class: 'you' }, h('th', { scope: 'row' }, state.name.trim() || T.you), P.slots.map(s => { const a = state.answers[s.id];
+  return h('td', { class: s.id === best ? 'best' : '' }, h('button', { type: 'button', class: `cell ${a || ''}`, 'data-k': `cell-${s.id}`, 'aria-label': `${slotDay(s)} ${slotTime(s)}: ${a ? T[a] : T.notPicked}`,
+   onclick: () => { const n = NEXT[state.answers[s.id]]; n ? state.answers[s.id] = n : delete state.answers[s.id]; render(); } }, a ? SIGN[a] : '')); })));
+ const foot = P.show_results && results ? h('tr', {}, h('th', { scope: 'row' }, T.yesSum), P.slots.map(s => { const r = resSlot(s.id);
+  return h('td', { class: s.id === best ? 'best' : '' }, r ? [h('b', {}, r.yes), r.maybe ? h('small', {}, ` +${r.maybe}?`) : null] : ''); })) : null;
+ return h('div', { class: 'sec dates' }, datesLabel(), tzNote(), editable() ? h('p', { class: 'hint' }, T.cellHint) : null,
+  h('div', { class: 'tablewrap' }, h('table', { class: 'matrix' }, h('thead', {}, head), h('tbody', {}, rows), foot ? h('tfoot', {}, foot) : null)));
+}
 function listBox() {
  const best = !P.open && P.final_slot ? P.final_slot : results && results.best_slot;
  const bestTag = !P.open && P.final_slot ? T.closedTag : T.bestTag;
  const total = Math.max(P.voter_count, 1);
- const wrap = h('div', {});
+ const wrap = h('div', { class: 'datelist' });
  for (const s of P.slots) {
   const r = resSlot(s.id), ans = state.answers[s.id];
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': `${slotDay(s)}, ${slotTime(s)}` });
@@ -358,38 +430,45 @@ function listBox() {
  }
  return h('div', { class: 'sec dates' }, datesLabel(), tzNote(), wrap);
 }
-function calendarBox() {
- const byMonth = {};
- for (const s of P.slots) { const m = s.date.slice(0, 7); (byMonth[m] = byMonth[m] || []).push(s); }
- const months = Object.keys(byMonth).sort();
- if (!state.month || !byMonth[state.month]) state.month = months[0];
- const first = utcDate(state.month + '-01'), year = first.getUTCFullYear(), mon = first.getUTCMonth();
+function monthGrid(month, slots) {
+ const first = utcDate(month + '-01'), year = first.getUTCFullYear(), mon = first.getUTCMonth();
  const days = new Date(Date.UTC(year, mon + 1, 0)).getUTCDate(), off = (first.getUTCDay() + 6) % 7;
  const grid = h('div', { class: 'grid' });
  const wds = []; for (let i = 0; i < 7; i++) wds.push(new Intl.DateTimeFormat(LOC, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i))).slice(0, 2));
  wds.forEach(w => grid.append(h('div', { class: 'wd' }, w)));
  for (let i = 0; i < off; i++) grid.append(h('span', {}));
- const slotsOfDay = {}; for (const s of byMonth[state.month]) (slotsOfDay[s.date] = slotsOfDay[s.date] || []).push(s);
+ const slotsOfDay = {}; for (const s of slots) (slotsOfDay[s.date] = slotsOfDay[s.date] || []).push(s);
  const best = results && results.best_slot;
  for (let d = 1; d <= days; d++) {
-  const date = `${state.month}-${String(d).padStart(2, '0')}`, ss = slotsOfDay[date];
+  const date = `${month}-${String(d).padStart(2, '0')}`, ss = slotsOfDay[date];
   if (!ss) { grid.append(h('button', { class: 'day', disabled: true, 'aria-hidden': 'true', tabindex: -1 }, d)); continue; }
   const s = ss[0], a = state.answers[s.id], o = others(s.id);
   const heat = h('span', { class: 'heat' }); for (let i = 0; i < Math.min(o.yes, 4); i++) heat.append(h('b', {}));
   grid.append(h('button', { type: 'button', class: `day open ${a || ''}`, disabled: !editable(), 'data-k': `day-${date}`, 'aria-label': `${longFmt.format(utcDate(date))}: ${a ? T[a] : T.notPicked}`,
    onclick: () => { const n = { undefined: 'yes', yes: 'maybe', maybe: undefined, no: 'yes' }[state.answers[s.id]]; n ? state.answers[s.id] = n : delete state.answers[s.id]; render(); } }, d, P.show_results ? heat : null));
  }
+ return grid;
+}
+function calendarBox() {
+ const byMonth = {};
+ for (const s of P.slots) { const m = s.date.slice(0, 7); (byMonth[m] = byMonth[m] || []).push(s); }
+ const months = Object.keys(byMonth).sort();
+ if (!state.month || !byMonth[state.month]) state.month = months[0];
+ const first = utcDate(state.month + '-01');
+ const picked = m => byMonth[m].filter(s => state.answers[s.id] && state.answers[s.id] !== 'no').length;
  const times = [...new Set(P.slots.map(slotTime))];
  const mi = months.indexOf(state.month);
  const mName = m => monthShort.format(utcDate(m + '-01'));
- const pickedIn = byMonth[state.month].filter(s => state.answers[s.id] && state.answers[s.id] !== 'no').length;
+ const pickedIn = picked(state.month);
  const nav = h('div', { class: 'nav' },
   h('button', { type: 'button', class: mi <= 0 ? 'hide' : '', 'aria-label': T.prev, onclick: () => { state.month = months[mi - 1]; render(); } }, '‹ ' + (mi > 0 ? mName(months[mi - 1]) : '')),
   h('span', { class: 'm' }, monthFmt.format(first), h('small', {}, pickedIn ? T.picked(pickedIn) : (times.length === 1 ? times[0] : ''))),
   h('button', { type: 'button', class: mi >= months.length - 1 ? 'hide' : '', 'aria-label': T.next, onclick: () => { state.month = months[mi + 1]; render(); } }, (mi < months.length - 1 ? mName(months[mi + 1]) : '') + ' ›'));
  const legend = h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'sw', style: 'background:var(--ok)' }), T.legendYes), h('span', {}, h('i', { class: 'sw', style: 'background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)' }), T.legendMaybe), P.show_results ? h('span', {}, T.legendDots) : null);
  return h('div', { class: 'sec dates' }, datesLabel(), tzNote(), editable() ? legend : null,
-  h('div', { class: 'cal' }, nav, grid, editable() ? h('p', { class: 'hint', style: 'margin:10px 4px 0' }, T.calHint) : null),
+  desk ? h('div', { class: 'cals' }, months.map(m => h('div', { class: 'cal' }, h('h3', {}, monthFmt.format(utcDate(m + '-01')), picked(m) ? h('small', {}, T.picked(picked(m))) : null), monthGrid(m, byMonth[m]))))
+   : h('div', { class: 'cal' }, nav, monthGrid(state.month, byMonth[state.month])),
+  editable() ? h('p', { class: 'hint', style: 'margin:10px 4px 0' }, T.calHint) : null,
   bestDays());
 }
 function bestDays() {
@@ -435,9 +514,8 @@ function render() {
  app.replaceChildren(...[header(), finalBox(), doneBox(), state.error ? h('div', { class: 'note err', role: 'alert' }, state.error) : null,
   state.prefilled && !state.done ? h('div', { class: 'note ok' }, T.prefilled) : null,
   state.confirm ? h('div', { class: 'note err', role: 'alert' }, T.emptyLeft(state.confirm), h('div', { class: 'confirm' }, h('button', { type: 'button', class: 'cta', onclick: () => { state.confirmed = true; submit(); } }, T.sendAnyway), h('button', { type: 'button', class: 'ghost', onclick: () => { state.confirm = 0; render(); } }, T.back))) : null,
-  h('div', { class: `cols ${P.slots.length && (editable() || P.choices.length) ? 'two' : ''} ${editable() ? 'edit' : ''}` },
-   h('div', { class: 'col' }, editable() ? whoBox() : null, choicesBox()),
-   h('div', { class: 'col' }, P.slots.length ? (calendarMode ? calendarBox() : listBox()) : null, commentBox(), othersBox())),
+  h('div', { class: editable() ? 'cols edit' : 'cols' },
+   editable() ? whoBox() : null, choicesBox(), P.slots.length ? (calendarMode ? calendarBox() : desk && tableFits ? tableBox() : listBox()) : null, commentBox(), othersBox()),
   agentBox(), h('p', { class: 'brand' }, 'Pickaday · severin.io')].flat().filter(Boolean));
  window.scrollTo(0, y);
  if (focusKey) { const el = app.querySelector(`[data-k="${focusKey}"]`); if (el) el.focus({ preventScroll: true }); }
@@ -477,6 +555,7 @@ async function submit() {
 document.getElementById('send').addEventListener('click', submit);
 // results come from the server; keep a live reference after a vote
 Object.defineProperty(window, 'pickaday', { value: { P, state } });
+deskQuery.addEventListener('change', e => { desk = e.matches; render(); });
 render();
 </script>
 </body>

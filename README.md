@@ -4,7 +4,8 @@ Find a date with family and friends. An agent makes the poll, everyone votes on 
 and at the end the invite lands in their calendar.
 
 - **Phone first, for old and young**: large text, numbered steps, big ✓ Yes / ? If need be / ✕ No buttons per date; each
-  date takes the colour of its answer. On a desktop the options and the dates sit side by side.
+  date takes the colour of its answer. On a desktop it is compact: options in a grid, a table of everyone's answers
+  with your row to fill in, and every month of a calendar at once.
 - **List or calendar**: voters switch between them; the poll sets which one they see first.
 - **Two kinds of questions in one poll**: options to rank (an escape room, a restaurant; each with a picture, a
   "what" link and a "where" link; ranked by Borda count) and dates (a list, or a month calendar for long ranges
