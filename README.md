@@ -3,18 +3,28 @@
 Find a date with family and friends. An agent makes the poll, everyone votes on their phone with just their name,
 and at the end the invite lands in their calendar.
 
+![Pickaday on a phone: pick your name, rank the options, answer each date, see the settled event](docs/phone.png)
+
+| Desktop: everyone's answers in one table | Desktop: a whole year of dates at once |
+|---|---|
+| ![Table of all answers with your own row to click through](docs/desktop-table.png) | ![Twelve months of a 2027 poll side by side](docs/desktop-calendar.png) |
+
 - **Phone first, for old and young**: large text, numbered steps, big ✓ Yes / ? If need be / ✕ No buttons per date; each
   date takes the colour of its answer. On a desktop it is compact: options in a grid, a table of everyone's answers
   with your row to fill in, and every month of a calendar at once.
 - **List or calendar**: voters switch between them; the poll sets which one they see first.
+- **Clear for big groups**: "Ruth, Hans and 3 others can" under each date, a count on each calendar day, a name field
+  with suggestions instead of 100 buttons, long tables and comments fold. The leading option is marked while people
+  vote, the winner at the end.
 - **Two kinds of questions in one poll**: options to rank (an escape room, a restaurant; each with a picture, a
   "what" link and a "where" link; ranked by Borda count) and dates (a list, or a month calendar for long ranges
   such as "some afternoon in 2027").
 - **No accounts**: vote with a name, optionally an e-mail. After voting you get a personal link to change your vote.
 - **Ends by itself**: at the deadline or when the expected number of people voted. The best date wins
   (yes counts 1, if need be ½, ties go to the earlier date), or the agent picks one.
-- **Calendar invite**: everyone with an e-mail gets an `.ics` invite they can accept; the page offers
-  "Add to calendar" too.
+- **Calendar invite**: everyone with an e-mail gets an `.ics` invite they can accept, with a short summary in the mail:
+  what, when, where, a map link and a note. The agent can set the exact time, the place and the note when it closes
+  the poll (`hold_invites` keeps an automatic end from sending before that). The page offers "Add to calendar" too.
 - **Your assistant can fill it in**: the page offers a prompt for the voter's own AI assistant, which checks their
   calendar and returns a pre-filled link; the person checks it and votes.
 - **German and English**, link previews for WhatsApp and co., optional webhook on every vote and at the end.
