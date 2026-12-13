@@ -397,7 +397,7 @@ function bestDays() {
  const top = results.slots.filter(r => r.score > 0).slice(0, 3);
  if (!top.length) return null;
  return h('div', { class: 'sec' }, h('p', { class: 'label' }, T.bestDays), top.map((r, i) => { const s = P.slots.find(x => x.id === r.id);
-  return h('div', { class: `row ${i === 0 ? 'first' : ''}` }, h('div', {}, h('strong', {}, longFmt.format(utcDate(s.date))), h('small', {}, [slotTime(s), r.yes_names.join(', ')].filter(Boolean).join(' · '))), h('span', { class: 'n' }, T.ofN(r.yes, P.voter_count))); }));
+  return h('div', { class: `row ${i === 0 ? 'first' : ''}` }, h('div', {}, h('strong', {}, longFmt.format(utcDate(s.date))), h('small', {}, [slotTime(s), r.maybe ? T.maybeN(r.maybe) : null, r.yes_names.join(', ')].filter(Boolean).join(' · '))), h('span', { class: 'n' }, T.ofN(r.yes, P.voter_count))); }));
 }
 function commentBox() {
  if (!editable()) return null;
