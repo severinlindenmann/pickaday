@@ -179,6 +179,16 @@ pub fn personal_link_mail(poll: &Poll, name: &str, link: &str) -> (String, Strin
     }
 }
 
+/// "Here is your link again", for every vote made with this address.
+pub fn links_again_mail(poll: &Poll, votes: &[(String, String)]) -> (String, String) {
+    let list: String = votes.iter().map(|(n, l)| format!("{n}: {l}\n")).collect();
+    if de(poll) {
+        (format!("Dein Link: {}", poll.title), format!("Hallo\n\nHier ist dein Link für «{}». Damit siehst du deine Antwort und kannst sie ändern:\n\n{list}\nPickaday", poll.title))
+    } else {
+        (format!("Your link: {}", poll.title), format!("Hi\n\nHere is your link for “{}”. Open it to see and change your answer:\n\n{list}\nPickaday", poll.title))
+    }
+}
+
 /// The facts of the event, one per line: what, when, where, map, note, links. Used in the mail and the calendar entry.
 pub fn summary_text(poll: &Poll, ev: &Event) -> String {
     let de = de(poll);

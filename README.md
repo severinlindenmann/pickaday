@@ -20,6 +20,8 @@ and at the end the invite lands in their calendar.
   "what" link and a "where" link; ranked by Borda count) and dates (a list, or a month calendar for long ranges
   such as "some afternoon in 2027").
 - **No accounts**: vote with a name, optionally an e-mail. After voting you get a personal link to change your vote.
+  Lost it? "Already voted? Get the link" mails it to the address you voted with (the page never says whether an
+  address voted); without an e-mail the organizer's `get_poll` has every personal link.
 - **Ends by itself**: at the deadline or when the expected number of people voted. The best date wins
   (yes counts 1, if need be ½, ties go to the earlier date), or the agent picks one.
 - **Calendar invite**: everyone with an e-mail gets an `.ics` invite they can accept, with a short summary in the mail:

@@ -74,6 +74,7 @@ function usePrefill(p) {
  if (p.email && !st.email) st.email = String(p.email).slice(0, 200);
  if (p.answers && typeof p.answers === 'object') for (const [k, v] of Object.entries(p.answers)) if (['yes', 'maybe', 'no'].includes(v) && !st.answers[k]) st.answers[k] = v;
  if (Array.isArray(p.ranking) && !st.ranking.length) st.ranking = p.ranking.map(String);
+ if (p.token && !st.token) st.token = String(p.token);
 }
 const L = () => poll && poll.language === 'de' ? {
  open: 'Offen', voted: n => n == 1 ? '1 Person hat abgestimmt' : `${n} Personen haben abgestimmt`, settled: 'Es steht fest', name: 'Dein Name', email: 'E-Mail (freiwillig, für die Einladung)',

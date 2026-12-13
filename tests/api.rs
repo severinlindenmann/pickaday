@@ -20,6 +20,7 @@ fn app() -> (Arc<server::App>, tempdir::Dir) {
         base_url: "https://example.test/a/pickaday".into(),
         mcp_key: Some(KEY.clone()),
         http: reqwest::Client::new(),
+        resent: Default::default(),
     });
     (app, dir)
 }
@@ -409,4 +410,41 @@ fn only_public_addresses_count() {
     }
     assert_eq!(server::agent::code_of("https://publish.severin.io/a/pickaday/wdvzucha?me=abc#x").as_deref(), Some("WDVZUCHA"));
     assert_eq!(server::agent::code_of("not a link"), None);
+}
+
+#[tokio::test]
+async fn the_way_back_to_your_vote() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Zurück", "dates": [{"date": "2027-02-05"}, {"date": "2027-02-06"}]})).await.unwrap();
+    let code = p["code"].as_str().unwrap().to_string();
+    let (_, a) = vote(&app, &code, json!({"name": "Anna", "email": "Anna@Example.com", "answers": {"2027-02-05": "yes"}})).await;
+    let (_, b) = vote(&app, &code, json!({"name": "Ben", "answers": {"2027-02-06": "maybe"}})).await;
+    // the personal link shows and keeps the answer
+    let link = a["link"].as_str().unwrap().to_string();
+    let change = link.split("?me=").nth(1).unwrap().to_string();
+    let (_, html) = send(&app, Request::get(format!("/{code}?me={change}")).body(Body::empty()).unwrap()).await;
+    assert!(html.contains("\"me\":{") && html.contains("\"2027-02-05\":\"yes\""), "page knows the voter");
+    // "send me my link": same answer for a known and an unknown address, one mail per 10 minutes
+    let ask = |email: &str| Request::post(format!("/{code}/link")).header("content-type", "application/json").body(Body::from(json!({"email": email}).to_string())).unwrap();
+    let (s1, r1) = send(&app, ask("anna@example.com")).await;
+    let (s2, r2) = send(&app, ask("nobody@example.com")).await;
+    assert_eq!((s1, &r1), (s2, &r2), "no hint who voted");
+    assert_eq!(app.resent.lock().unwrap().len(), 1, "only Anna's address got a mail");
+    send(&app, ask("anna@example.com")).await;
+    assert_eq!(app.resent.lock().unwrap().len(), 1);
+    let (s, _) = send(&app, ask("not an address")).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    // without e-mail: the organizer's get_poll has every personal link
+    let g = tool(&app, "get_poll", json!({"code": code})).await.unwrap();
+    let ben = g["votes"].as_array().unwrap().iter().find(|v| v["name"] == "Ben").unwrap();
+    assert_eq!(ben["personal_link"], b["link"]);
+    // an assistant with the personal link sees the person's own answer and can change it
+    let r = voter(&app, "tools/call", json!({"name": "read_poll", "arguments": {"poll": link}})).await;
+    let sc = &r["result"]["structuredContent"];
+    assert_eq!(sc["poll"]["your_answer"]["answers"]["2027-02-05"], "yes");
+    assert_eq!(sc["prefill"]["token"], change.as_str());
+    let r = voter(&app, "tools/call", json!({"name": "vote", "arguments": {"poll": code, "name": "Anna", "answers": {"2027-02-06": "yes"}, "token": change}})).await;
+    assert_eq!(r["result"]["structuredContent"]["saved"], true, "{r}");
+    let g = tool(&app, "get_poll", json!({"code": code})).await.unwrap();
+    assert_eq!(g["votes"].as_array().unwrap().len(), 2);
 }

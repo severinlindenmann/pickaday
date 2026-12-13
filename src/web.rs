@@ -30,6 +30,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/{code}/poll.json", get(poll_json))
         .route("/{code}", get(page))
         .route("/{code}/vote", post(vote))
+        .route("/{code}/link", post(link_again))
         .route("/{code}/invite.ics", get(invite))
         .with_state(app)
 }
@@ -205,6 +206,23 @@ async fn voter_mcp(State(app): State<Arc<App>>, body: String) -> Response {
             None => StatusCode::ACCEPTED.into_response(),
         },
     }
+}
+
+#[derive(Deserialize)]
+struct LinkIn {
+    email: String,
+}
+
+/// "Already voted? Send me my link": always the same answer, so nobody learns who voted with which address.
+async fn link_again(State(app): State<Arc<App>>, Path(code): Path<String>, Json(i): Json<LinkIn>) -> Response {
+    let code = code.to_uppercase();
+    if !model::valid_email(i.email.trim()) {
+        return err(StatusCode::BAD_REQUEST, "email_invalid");
+    }
+    let st = app.store.lock().await;
+    let Some(p) = st.polls.get(&code) else { return err(StatusCode::NOT_FOUND, "not_found") };
+    app.send_links_again(p, &i.email, Utc::now());
+    Json(json!({"sent": true})).into_response()
 }
 
 async fn poll_json(State(app): State<Arc<App>>, Path(code): Path<String>) -> Response {

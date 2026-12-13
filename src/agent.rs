@@ -145,6 +145,12 @@ pub fn text(v: &Value) -> String {
     out.join("\n")
 }
 
+/// The personal token from a link with ?me=…
+pub fn me_of(poll: &str) -> Option<String> {
+    let q = poll.split_once('?')?.1.split('#').next()?;
+    q.split('&').find_map(|kv| kv.strip_prefix("me=")).map(str::to_string).filter(|t| !t.is_empty())
+}
+
 /// The poll code from a link or a code: ".../a/pickaday/WDVZUCHA?me=…" or "wdvzucha".
 pub fn code_of(poll: &str) -> Option<String> {
     let path = poll.split(['?', '#']).next().unwrap_or("");
@@ -156,14 +162,17 @@ fn tools() -> Value {
     let poll = json!({"type": "string", "description": "the poll link (https://…/<CODE>) or its 8-letter code"});
     let answers = json!({"type": "object", "additionalProperties": {"type": "string", "enum": ["yes", "maybe", "no"]}, "description": "date id → yes / maybe (only if need be) / no"});
     let ranking = json!({"type": "array", "items": {"type": "string"}, "description": "option ids, favourite first"});
+    let mut read_props = json!({"poll": {"type": "string", "description": "the poll link (https://…/<CODE>), or the person's personal link (…?me=…) to see their own answer"},
+        "name": {"type": "string"}, "email": {"type": "string"}, "answers": answers, "ranking": ranking});
+    read_props["token"] = json!({"type": "string", "description": "the person's change key from an earlier answer, to see it"});
     // the change key of an earlier answer, added on its own line
     let mut vote_props = json!({"poll": poll, "name": {"type": "string"}, "email": {"type": "string", "description": "optional; they get the calendar invite and their personal link"},
         "answers": answers, "ranking": ranking, "comment": {"type": "string"}});
     vote_props["token"] = json!({"type": "string", "description": "from an earlier answer, to change it"});
     json!([
         {"name": "read_poll", "title": "Read a Pickaday poll",
-         "description": "Read a poll from its link: dates with ids, options, who can so far, status, and once settled the date, place, map link and calendar file. In clients with MCP Apps this also shows the voting form to the person; name, email, answers and ranking pre-fill it (e.g. from their calendar) and they press Vote themselves.",
-         "inputSchema": {"type": "object", "properties": {"poll": poll, "name": {"type": "string"}, "email": {"type": "string"}, "answers": answers, "ranking": ranking}, "required": ["poll"]},
+         "description": "Read a poll from its link (with the personal link ?me=… also the person's own answer): dates with ids, options, who can so far, status, and once settled the date, place, map link and calendar file. In clients with MCP Apps this also shows the voting form to the person; name, email, answers and ranking pre-fill it (e.g. from their calendar) and they press Vote themselves.",
+         "inputSchema": {"type": "object", "properties": read_props, "required": ["poll"]},
          "annotations": {"readOnlyHint": true},
          "_meta": {"ui": {"resourceUri": APP_URI}}},
         {"name": "vote", "title": "Send the person's answer",
@@ -180,6 +189,7 @@ fn tools() -> Value {
 #[serde(deny_unknown_fields)]
 struct ReadIn {
     poll: String,
+    token: Option<String>,
     name: Option<String>,
     email: Option<String>,
     answers: Option<Value>,
@@ -231,9 +241,20 @@ async fn call(app: &App, name: &str, args: Value) -> Result<(Value, String), Str
             let code = code_of(&i.poll).ok_or("not a Pickaday link or code")?;
             let st = app.store.lock().await;
             let p = st.polls.get(&code).ok_or("no such poll (it may have been deleted)")?;
-            let v = view(app, p, now);
-            let t = text(&v);
-            Ok((json!({"poll": v, "prefill": {"name": i.name, "email": i.email, "answers": i.answers, "ranking": i.ranking}}), t))
+            let mut v = view(app, p, now);
+            let token = i.token.clone().or_else(|| me_of(&i.poll));
+            let mine = token.as_deref().and_then(|t| p.votes.iter().find(|x| x.token == t));
+            let mut t = text(&v);
+            if let Some(m) = mine {
+                v["your_answer"] = json!({"name": m.name, "email": m.email, "answers": m.answers, "ranking": m.ranking, "comment": m.comment, "token": m.token, "personal_link": app.personal_link(&p.code, &m.token)});
+                t.push_str(&format!("\nThe person already voted as {}: {}. Pass token {} to vote to change it.", m.name,
+                    m.answers.iter().map(|(k, a)| format!("{k} {}", match a { model::Answer::Yes => "yes", model::Answer::Maybe => "maybe", model::Answer::No => "no" })).collect::<Vec<_>>().join(", "), m.token));
+            }
+            let prefill = match mine {
+                Some(m) if i.answers.is_none() => json!({"name": m.name, "email": m.email, "answers": m.answers, "ranking": m.ranking, "token": m.token}),
+                _ => json!({"name": i.name, "email": i.email, "answers": i.answers, "ranking": i.ranking, "token": mine.map(|m| m.token.clone())}),
+            };
+            Ok((json!({"poll": v, "prefill": prefill}), t))
         }
         "vote" => {
             let i: VoteToolIn = serde_json::from_value(args).map_err(bad)?;

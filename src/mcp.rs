@@ -15,6 +15,7 @@ At the end (deadline, max_voters reached, or close_poll) the best date wins and 
 close_poll can add the exact time, the place (a Google Maps link is made from it) and a note; they go into the invite and the mail. \
 Set hold_invites on a poll when the owner wants to add those details before invites go out. \
 Write titles and descriptions in the poll's language (de or en), short and friendly. \
+Someone lost the link to change their vote? get_poll lists each vote's personal_link: send it only to that person. \
 Voters' own assistants use the page text, /<CODE>/poll.json or the keyless voter MCP at /agent/mcp (read_poll, vote, watch).";
 
 fn tools() -> Value {
@@ -298,7 +299,7 @@ fn full(app: &App, p: &Poll, now: DateTime<Utc>) -> Value {
     v["votes"] = p
         .votes
         .iter()
-        .map(|v| json!({"name": v.name, "email": v.email, "ranking": v.ranking, "answers": v.answers, "comment": v.comment, "at": v.at}))
+        .map(|v| json!({"name": v.name, "email": v.email, "ranking": v.ranking, "answers": v.answers, "comment": v.comment, "at": v.at, "personal_link": app.personal_link(&p.code, &v.token)}))
         .collect();
     v["results"] = serde_json::to_value(p.results()).unwrap();
     v["invites_sent"] = json!(p.invites_sent);

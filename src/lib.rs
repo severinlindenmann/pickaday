@@ -46,6 +46,8 @@ pub struct App {
     pub base_url: String,
     pub mcp_key: Option<String>,
     pub http: reqwest::Client,
+    /// When a "send me my link" mail last went out, per poll and address (one per 10 minutes).
+    pub resent: std::sync::Mutex<std::collections::HashMap<String, DateTime<Utc>>>,
 }
 
 impl App {
@@ -93,6 +95,31 @@ impl App {
                 }
             });
         }
+    }
+
+    /// Mail the personal links of the votes made with this address. Says nothing about whether there were any.
+    pub fn send_links_again(&self, p: &Poll, email: &str, now: DateTime<Utc>) {
+        let email = email.trim().to_lowercase();
+        let votes: Vec<(String, String)> = p
+            .votes
+            .iter()
+            .filter(|v| v.email.as_deref().is_some_and(|e| e.to_lowercase() == email))
+            .map(|v| (v.name.clone(), self.personal_link(&p.code, &v.token)))
+            .collect();
+        if votes.is_empty() {
+            return;
+        }
+        let key = format!("{} {email}", p.code);
+        {
+            let mut sent = self.resent.lock().unwrap();
+            if sent.get(&key).is_some_and(|t| now - *t < Duration::minutes(10)) {
+                return;
+            }
+            sent.retain(|_, t| now - *t < Duration::minutes(10));
+            sent.insert(key, now);
+        }
+        let (s, t) = mail::links_again_mail(p, &votes);
+        self.send_mail(email, s, t, None);
     }
 
     /// Check and save a vote (new, or changed with its token). The caller saves the store.
@@ -320,5 +347,6 @@ pub fn app_at(data: &str) -> Result<Arc<App>, String> {
         base_url: base_url.trim_end_matches('/').to_string(),
         mcp_key,
         http: reqwest::Client::new(),
+        resent: Default::default(),
     }))
 }

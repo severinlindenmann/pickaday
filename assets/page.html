@@ -137,6 +137,10 @@ input[aria-invalid=true]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var
 .agentinfo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre-line}
 .copyfield{position:absolute;left:-9999px}
 .brand{color:var(--muted)}
+.linkbtn.quiet{font-size:15px;color:var(--muted)}
+.recover{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:4px}
+.recover .row{display:flex;gap:8px;align-items:center;border:0;padding:0}
+.recover .row input{flex:1;min-width:0}
 .switch{display:inline-flex;margin-left:auto;border:2px solid var(--line-strong);border-radius:999px;padding:2px;gap:2px}
 .switch button{min-height:44px;border:0;border-radius:999px;background:none;padding:0 14px;font-size:16px;font-weight:600;color:var(--muted)}
 .switch button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
@@ -229,9 +233,9 @@ const T = {
   whenTitle:'Wann kannst du?', viewList:'Liste', viewTable:'Tabelle', viewCal:'Kalender', viewAs:'Ansicht', you:'Du', cellHint:'Klick auf dein Feld: ✓ → ? → ✕ → leer.', yesSum:'Zusagen', yes:'Ja', maybe:'Wenn nötig', no:'Nein', allYes:'Überall Ja', bestTag:'Am besten', yesN:n=>`${n} ja`, maybeN:n=>`${n} wenn nötig`, more:'Noch etwas?', commentPh:'z. B. «Nur ab 14 Uhr»',
   send:'Abstimmen', save:'Speichern', status:(r,rn,d,dn)=>[rn?`Favoriten ${r} von ${rn}`:'',dn?`Termine ${d} von ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Fertig. Danke, ${n}!`, saved:'Deine Antwort ist gespeichert.', edit:'Antwort ändern', yourLink:'Mit diesem Link kannst du deine Antwort später ändern.', copyLink:'Link an mich schicken', emptyLeft:n=>n==1?'1 Termin ist noch leer. Trotzdem abstimmen?':`${n} Termine sind noch leer. Trotzdem abstimmen?`, sendAnyway:'Ja, abstimmen', back:'Zurück', picked:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, open:n=>n==1?'Noch 1 Termin offen':`Noch ${n} Termine offen`, allDone:'Alles ausgefüllt', favs:n=>`${n} Favoriten gewählt`, prev:'Vorheriger Monat', next:'Nächster Monat', mailed:'Wir haben dir den Link auch gemailt.',
-  errName:'Bitte schreib zuerst deinen Namen.', errNothing:'Wähle mindestens einen Termin oder Favoriten.', errTaken:n=>`${n} hat schon abgestimmt. Bist du das? Dann tippe auf dem Handy, mit dem du abgestimmt hast, auf «Antwort ändern»${P.organizer ? ', oder frag ' + P.organizer : ''}. Sonst ergänze z. B. den Anfangsbuchstaben vom Nachnamen.`, errFull:'Alle haben abgestimmt, die Abstimmung ist zu Ende.', closedTag:'Steht fest', notPicked:'nicht gewählt', errClosed:'Die Abstimmung ist schon zu Ende.', errEmail:'Die E-Mail-Adresse stimmt nicht ganz.', errNet:'Das hat nicht geklappt. Bitte nochmals versuchen.',
+  errName:'Bitte schreib zuerst deinen Namen.', errNothing:'Wähle mindestens einen Termin oder Favoriten.', errTaken:n=>`${n} hat schon abgestimmt. Bist du das? Dann hol dir unten den Link zum Ändern. Sonst ergänze z. B. den Anfangsbuchstaben vom Nachnamen.`, errFull:'Alle haben abgestimmt, die Abstimmung ist zu Ende.', closedTag:'Steht fest', notPicked:'nicht gewählt', errClosed:'Die Abstimmung ist schon zu Ende.', errEmail:'Die E-Mail-Adresse stimmt nicht ganz.', errNet:'Das hat nicht geklappt. Bitte nochmals versuchen.',
   closedTitle:'Es steht fest', map:'Karte', addCal:'Zum Kalender hinzufügen', closedNo:'Die Abstimmung ist zu Ende.', place:'Ort', results:'So steht es', comments:'Bemerkungen', missing:'Fehlen noch', points:n=>`${n} Punkte`,
-  calHint:'Einmal tippen = ich kann. Nochmals = wenn nötig. Ein drittes Mal = weg.', legendYes:'Ich kann', legendMaybe:'Wenn nötig', legendDots:'Zahl = so viele andere können', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' und $1'):`${a[0]}, ${a[1]} und ${n-2} weitere`, can:n=>n==1?'kann':'können', leading:'Führt', won:'Gewonnen', showAll:n=>`Alle ${n} zeigen`, showLess:'Weniger zeigen', typeName:'Tippe deinen Namen', bestDays:'Beste Tage bisher', ofN:(a,b)=>`${a} von ${b}`, daysChosen:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, none:'Noch nichts gewählt',
+  calHint:'Einmal tippen = ich kann. Nochmals = wenn nötig. Ein drittes Mal = weg.', legendYes:'Ich kann', legendMaybe:'Wenn nötig', legendDots:'Zahl = so viele andere können', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' und $1'):`${a[0]}, ${a[1]} und ${n-2} weitere`, can:n=>n==1?'kann':'können', leading:'Führt', won:'Gewonnen', showAll:n=>`Alle ${n} zeigen`, showLess:'Weniger zeigen', typeName:'Tippe deinen Namen', already:'Schon abgestimmt? Link zum Ändern holen', recoverHint:'Gib die E-Mail ein, mit der du abgestimmt hast. Wir schicken dir den Link zu deiner Antwort.', recoverSend:'Link schicken', recoverSent:'Wenn du mit dieser Adresse abgestimmt hast, ist der Link unterwegs. Schau auch im Spam nach.', recoverNoMail:o=>`Ohne E-Mail abgestimmt? ${o ? 'Frag ' + o + ', er oder sie kann dir deinen Link schicken.' : 'Dann hilft nur der Link von damals.'}`, keepLink:'Ohne E-Mail findest du deine Antwort nur mit diesem Link wieder. Schick ihn dir jetzt, z. B. in WhatsApp an dich selbst.', bestDays:'Beste Tage bisher', ofN:(a,b)=>`${a} von ${b}`, daysChosen:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, none:'Noch nichts gewählt',
   tzNote:tz=>`Zeiten in ${tz}-Zeit`, hidden:'Die Stimmen der anderen siehst du, sobald du abgestimmt hast.', allDay:'ganzer Tag', changeVote:'Du änderst deine Stimme.',
   prompt:(url) => `Hilf mir bei dieser Terminumfrage: ${url}\n\nLies die Seite (dort steht alles für dich: Termine mit IDs, Optionen, wie du antworten kannst; als JSON unter ${url}/poll.json). Schau in meinem Kalender, wann ich kann, und frag mich, was dir fehlt (Name, E-Mail, Vorlieben). Gib mir dann den vorausgefüllten Link zum Prüfen. Abschicken nur, wenn ich es dir sage.`},
  en: {by:'Pickaday', until:'Vote until', voted:(n,m)=>n==0?'No votes yet':m?`${n} of ${m} have voted`:(n==1?'1 person has voted':`${n} people have voted`), self:'Have an AI assistant?', selfText:'It can fill this in for you from your calendar.', copyPrompt:'Copy prompt', prefilled:'Your assistant filled this in. Check it, then press “Vote”.', copied:'Copied',
@@ -239,9 +243,9 @@ const T = {
   whenTitle:'When can you?', viewList:'List', viewTable:'Table', viewCal:'Calendar', viewAs:'View', you:'You', cellHint:'Click your cell: ✓ → ? → ✕ → empty.', yesSum:'Yes', yes:'Yes', maybe:'If need be', no:'No', allYes:'Yes to all', bestTag:'Best', yesN:n=>`${n} yes`, maybeN:n=>`${n} if need be`, more:'Anything else?', commentPh:'e.g. “Only after 2 pm”',
   send:'Vote', save:'Save', status:(r,rn,d,dn)=>[rn?`Favourites ${r} of ${rn}`:'',dn?`Dates ${d} of ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Done. Thanks, ${n}!`, saved:'Your answer is saved.', edit:'Change answer', yourLink:'With this link you can change your answer later.', copyLink:'Send the link to me', emptyLeft:n=>n==1?'1 date is still empty. Vote anyway?':`${n} dates are still empty. Vote anyway?`, sendAnyway:'Yes, vote', back:'Back', picked:n=>n==1?'1 day picked':`${n} days picked`, open:n=>n==1?'1 date left':`${n} dates left`, allDone:'All filled in', favs:n=>`${n} favourites picked`, prev:'Previous month', next:'Next month', mailed:'We also sent you the link by e-mail.',
-  errName:'Please write your name first.', errNothing:'Pick at least one date or favourite.', errTaken:n=>`${n} has already voted. Is that you? Then tap “Change answer” on the phone you voted with${P.organizer ? ', or ask ' + P.organizer : ''}. Otherwise add, say, the first letter of your last name.`, errFull:'Everyone has voted, so voting has ended.', closedTag:'Final', notPicked:'not picked', errClosed:'Voting has ended.', errEmail:'That e-mail address does not look right.', errNet:'That did not work. Please try again.',
+  errName:'Please write your name first.', errNothing:'Pick at least one date or favourite.', errTaken:n=>`${n} has already voted. Is that you? Then get the link to change it below. Otherwise add, say, the first letter of your last name.`, errFull:'Everyone has voted, so voting has ended.', closedTag:'Final', notPicked:'not picked', errClosed:'Voting has ended.', errEmail:'That e-mail address does not look right.', errNet:'That did not work. Please try again.',
   closedTitle:'It’s settled', map:'Map', addCal:'Add to calendar', closedNo:'Voting has ended.', place:'Place', results:'Where it stands', comments:'Comments', missing:'Not voted yet', points:n=>`${n} points`,
-  calHint:'Tap once = I can. Again = if need be. A third time = clear.', legendYes:'I can', legendMaybe:'If need be', legendDots:'Number = how many others can', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' and $1'):`${a[0]}, ${a[1]} and ${n-2} others`, can:n=>'can', leading:'Leading', won:'Winner', showAll:n=>`Show all ${n}`, showLess:'Show less', typeName:'Type your name', bestDays:'Best days so far', ofN:(a,b)=>`${a} of ${b}`, daysChosen:n=>n==1?'1 day picked':`${n} days picked`, none:'Nothing picked yet',
+  calHint:'Tap once = I can. Again = if need be. A third time = clear.', legendYes:'I can', legendMaybe:'If need be', legendDots:'Number = how many others can', names:(a,n)=>n<=3?a.slice(0,n).join(', ').replace(/, ([^,]*)$/,' and $1'):`${a[0]}, ${a[1]} and ${n-2} others`, can:n=>'can', leading:'Leading', won:'Winner', showAll:n=>`Show all ${n}`, showLess:'Show less', typeName:'Type your name', already:'Already voted? Get the link to change it', recoverHint:'Enter the e-mail you voted with. We send you the link to your answer.', recoverSend:'Send the link', recoverSent:'If you voted with this address, the link is on its way. Check your spam folder too.', recoverNoMail:o=>`Voted without an e-mail? ${o ? 'Ask ' + o + ', who can send you your link.' : 'Then only the link from back then helps.'}`, keepLink:'Without an e-mail, this link is the only way back to your answer. Send it to yourself now, e.g. in a chat with yourself.', bestDays:'Best days so far', ofN:(a,b)=>`${a} of ${b}`, daysChosen:n=>n==1?'1 day picked':`${n} days picked`, none:'Nothing picked yet',
   tzNote:tz=>`Times in ${tz} time`, hidden:'You see the others’ votes once you have voted.', allDay:'all day', changeVote:'You are changing your vote.',
   prompt:(url) => `Help me answer this scheduling poll: ${url}\n\nRead the page (it has everything for you: dates with ids, options and how to answer; as JSON at ${url}/poll.json). Check my calendar for when I can, and ask me what you are missing (name, e-mail, preferences). Then give me the pre-filled link to check. Only send it for me if I say so.`}
 }[LANG];
@@ -368,7 +372,20 @@ function whoBox() {
   e.value = state.email; e.addEventListener('input', () => { state.email = e.value; });
  } else e = h('button', { type: 'button', class: 'linkbtn', onclick: () => { state.showEmail = true; render(); } }, T.addEmail);
  const list = !fewNames && !me ? h('datalist', { id: 'people' }, left.map(x => h('option', { value: x }))) : null;
- return h('div', { class: 'sec who' }, h('p', { class: 'label' }, T.who), me ? h('p', { class: 'hint' }, T.changeVote) : null, h('div', { class: 'stack' }, chips, n, list, e));
+ return h('div', { class: 'sec who' }, h('p', { class: 'label' }, T.who), me ? h('p', { class: 'hint' }, T.changeVote) : null, h('div', { class: 'stack' }, chips, n, list, e), me ? null : recoverBox());
+}
+// "Already voted? Get the link": the link to the earlier answer by e-mail; without e-mail the organizer has it.
+function recoverBox() {
+ if (!P.voter_count) return null;
+ if (!state.recover) return h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => { state.recover = true; render(); } }, T.already);
+ const mail = h('input', { type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'E-Mail', 'aria-label': 'E-Mail' }); mail.value = state.recoverMail || state.email || '';
+ mail.addEventListener('input', () => { state.recoverMail = mail.value; });
+ const send = h('button', { type: 'button', class: 'ghost', onclick: async () => {
+  const email = (state.recoverMail || state.email || '').trim(); if (!email) return;
+  try { const r = await fetch(`${P.code}/link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); state.recoverDone = r.ok ? T.recoverSent : T.errEmail; } catch (e) { state.recoverDone = T.errNet; }
+  render(); } }, T.recoverSend);
+ return h('div', { class: 'recover' }, h('p', { class: 'hint' }, T.recoverHint), h('div', { class: 'row' }, mail, send),
+  state.recoverDone ? h('p', { class: 'hint', role: 'status' }, state.recoverDone) : null, h('p', { class: 'hint' }, T.recoverNoMail(P.organizer)));
 }
 function choicesBox() {
  if (!P.choices.length) return null;
@@ -524,7 +541,7 @@ function doneBox() {
   h('ul', { class: 'summary' }, lines.slice(0, 12).map(l => h('li', {}, l)), lines.length > 12 ? h('li', {}, '…') : null),
   state.mailed ? h('p', { style: 'margin:8px 0 0;font-size:15px' }, T.mailed) : null,
   P.open ? h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:12px' }, h('button', { type: 'button', class: 'ghost', onclick: () => { state.editing = true; render(); window.scrollTo({ top: 0 }); } }, T.edit), b) : null,
-  P.open ? h('p', { style: 'margin:8px 0 0;font-size:14px;color:var(--muted)' }, T.yourLink) : null);
+  P.open ? h('p', { style: 'margin:8px 0 0;font-size:14px;color:var(--muted)' }, state.email.trim() ? T.yourLink : T.keepLink) : null);
 }
 
 // ---------- render and send
@@ -563,7 +580,8 @@ async function submit() {
  try {
   const res = await fetch(`${P.code}/vote`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: state.name, email: state.email.trim() || null, ranking: state.ranking, answers: state.answers, comment: state.comment.trim() || null, token: state.token }) });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) { state.badName = j.error === 'name_taken' || j.error === 'name_missing'; if (j.error === 'closed' || j.error === 'full') P.open = false; state.error = { name_taken: T.errTaken(state.name.trim()), closed: T.errClosed, full: T.errFull, email_invalid: T.errEmail, name_missing: T.errName, nothing_chosen: T.errNothing }[j.error] || T.errNet; }
+  if (!res.ok) { state.badName = j.error === 'name_taken' || j.error === 'name_missing'; if (j.error === 'closed' || j.error === 'full') P.open = false; if (j.error === 'name_taken') state.recover = true;
+   state.error = { name_taken: T.errTaken(state.name.trim()), closed: T.errClosed, full: T.errFull, email_invalid: T.errEmail, name_missing: T.errName, nothing_chosen: T.errNothing }[j.error] || T.errNet; }
   else {
    state.mailed = !!state.email.trim() && !state.token;
    state.token = j.token; state.link = j.link; state.done = true; state.editing = false;
