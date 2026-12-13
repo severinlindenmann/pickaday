@@ -3,7 +3,9 @@
 Find a date with family and friends. An agent makes the poll, everyone votes on their phone with just their name,
 and at the end the invite lands in their calendar.
 
-- **Phone first, for old and young**: big tap targets, one page, Yes / If need be / No per date.
+- **Phone first, for old and young**: large text, numbered steps, big ✓ Yes / ? If need be / ✕ No buttons per date; each
+  date takes the colour of its answer. On a desktop the options and the dates sit side by side.
+- **List or calendar**: voters switch between them; the poll sets which one they see first.
 - **Two kinds of questions in one poll**: options to rank (an escape room, a restaurant; each with a picture, a
   "what" link and a "where" link; ranked by Borda count) and dates (a list, or a month calendar for long ranges
   such as "some afternoon in 2027").
@@ -42,7 +44,7 @@ cargo run   # http://127.0.0.1:8000
 
 | Tool | What |
 |---|---|
-| `create_poll` | Title, description, `lang` (de/en), `timezone`, `deadline`, `max_voters`, `location`, `organizer`, `expected` people, `hide_results`, `webhook_url`, and `dates`, a `range` and/or `choices` |
+| `create_poll` | Title, description, `lang` (de/en), `timezone`, `deadline`, `max_voters`, `location`, `organizer`, `expected` people, `hide_results`, `view` (`auto`, `list` or `calendar`: what voters see first), `webhook_url`, and `dates`, a `range` and/or `choices` |
 | `get_poll` | Everything incl. votes and results (best first) |
 | `list_polls` | All polls |
 | `update_poll` | Change fields, `add_dates`/`remove_dates`, `add_choices`/`remove_choices`, `reopen` |

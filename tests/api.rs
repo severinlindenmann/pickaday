@@ -294,3 +294,18 @@ async fn old_polls_are_deleted_and_deadlines_end_polls() {
     app.tick(chrono::Utc::now() + chrono::Duration::days(2)).await;
     assert!(!app.store.lock().await.polls.contains_key(&code));
 }
+
+#[tokio::test]
+async fn the_poll_sets_which_view_voters_see_first() {
+    let (app, _d) = app();
+    let p = tool(&app, "create_poll", json!({"title": "Tee", "view": "calendar", "dates": [{"date": "2027-01-01"}, {"date": "2027-01-02"}]})).await.unwrap();
+    let code = p["code"].as_str().unwrap();
+    let (_, html) = send(&app, Request::get(format!("/{code}")).body(Body::empty()).unwrap()).await;
+    assert!(html.contains("\"view\":\"calendar\""));
+    let p = tool(&app, "update_poll", json!({"code": code, "view": "auto"})).await.unwrap();
+    assert_eq!(p["view"], "auto");
+    let (_, html) = send(&app, Request::get(format!("/{code}")).body(Body::empty()).unwrap()).await;
+    assert!(html.contains("\"view\":null"));
+    let e = tool(&app, "update_poll", json!({"code": code, "view": "grid"})).await.unwrap_err();
+    assert!(e.contains("auto, list or calendar"), "{e}");
+}

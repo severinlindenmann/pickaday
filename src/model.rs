@@ -110,6 +110,9 @@ pub struct Poll {
     pub organizer: Option<Person>,
     #[serde(default)]
     pub hide_results: bool,
+    /// What voters see first for the dates: "list" or "calendar"; none = chosen by the dates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub webhook_url: Option<String>,
     #[serde(default)]
@@ -297,6 +300,7 @@ impl Poll {
             "final_choice": self.final_choice,
             "voter_count": self.votes.len(),
             "show_results": show_results,
+            "view": self.view,
             "votes": votes,
             "results": if show_results { serde_json::to_value(self.results()).unwrap() } else { serde_json::Value::Null },
             "expected": self.expected.iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
@@ -412,6 +416,7 @@ mod tests {
             location_url: None,
             organizer: None,
             hide_results: false,
+            view: None,
             webhook_url: None,
             expected: vec![Person { name: "Grosi".into(), email: None }, Person { name: "Hans".into(), email: None }],
             choices: vec![

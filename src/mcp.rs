@@ -39,6 +39,7 @@ fn tools() -> Value {
         "location": {"type": "string"}, "location_url": {"type": "string"},
         "organizer": person.clone(),
         "hide_results": {"type": "boolean", "description": "people see others' votes only after they voted"},
+        "view": {"type": "string", "enum": ["auto", "list", "calendar"], "description": "what voters see first for the dates (they can switch); auto = calendar for many dates or a long span, default auto"},
         "webhook_url": {"type": "string", "description": "POSTed JSON on every vote and at the end"},
         "expected": {"type": "array", "items": person, "description": "who should vote: the page lists who is missing; with an e-mail they get the invite"},
         "keep_days": {"type": "integer", "description": "delete this many days after the event, default 60"},
@@ -113,6 +114,7 @@ struct PollIn {
     location_url: Option<String>,
     organizer: Option<Person>,
     hide_results: Option<bool>,
+    view: Option<String>,
     webhook_url: Option<String>,
     expected: Option<Vec<Person>>,
     keep_days: Option<u32>,
@@ -229,6 +231,13 @@ fn apply(p: &mut Poll, i: &PollIn) -> Result<(), String> {
     if let Some(h) = i.hide_results {
         p.hide_results = h;
     }
+    if let Some(v) = &i.view {
+        p.view = match v.as_str() {
+            "auto" | "" => None,
+            "list" | "calendar" => Some(v.clone()),
+            _ => return Err("view is auto, list or calendar".into()),
+        };
+    }
     if i.webhook_url.is_some() {
         p.webhook_url = url(&i.webhook_url, "webhook_url")?;
     }
@@ -260,6 +269,7 @@ fn full(app: &App, p: &Poll, now: DateTime<Utc>) -> Value {
     v["expected"] = json!(p.expected);
     v["webhook_url"] = json!(p.webhook_url);
     v["hide_results"] = json!(p.hide_results);
+    v["view"] = json!(p.view.as_deref().unwrap_or("auto"));
     v["dates"] = json!(p.slots);
     v["choices"] = json!(p.choices);
     v["votes"] = p
@@ -305,6 +315,7 @@ pub async fn call(app: &App, name: &str, args: Value, now: DateTime<Utc>) -> Res
                 location_url: None,
                 organizer: None,
                 hide_results: false,
+                view: None,
                 webhook_url: None,
                 expected: vec![],
                 choices: vec![],

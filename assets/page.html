@@ -18,35 +18,49 @@
 <link rel="icon" href="icon.png">
 <style>
 {{TOKENS}}
-h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:6px 0 6px;text-wrap:balance}
+body{font-size:20px}
+.wrap{padding-bottom:170px}
+h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:6px 0 6px;text-wrap:balance}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.lead{margin:0 0 10px;font-size:17px;color:var(--muted);white-space:pre-line}
-.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;color:var(--muted);margin:0}
+.lead{margin:0 0 10px;font-size:19px;color:var(--muted);white-space:pre-line}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:17px;color:var(--muted);margin:0}
 .meta span,.meta a{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
 .sec{margin-top:32px}
-.label{font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--text);margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.label button{font-size:15px;font-weight:500;border:0;background:none;color:var(--muted);text-decoration:underline;padding:6px 0;min-height:36px}
-.hint{font-size:15px;color:var(--muted);margin:-4px 0 12px}
-input,textarea{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);color:var(--text);min-height:52px}
-textarea{font-size:16px;min-height:56px;resize:vertical}
+.label{font-size:23px;font-weight:700;letter-spacing:-.01em;line-height:1.25;color:var(--text);margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+/* numbered steps: 1 who, 2 favourites, 3 when, 4 anything else */
+#app{counter-reset:step}
+.edit .who>.label,.edit .opts>.label,.edit .dates>.label,.edit .more>.label{counter-increment:step}
+.edit .who>.label::before,.edit .opts>.label::before,.edit .dates>.label::before,.edit .more>.label::before{content:counter(step);flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:18px}
+.label>span{flex:1;min-width:0}
+.dates>.label>span{flex:1 0 auto}
+.label>button{margin-left:auto;font-size:16px;font-weight:500;border:0;background:none;color:var(--muted);text-decoration:underline;padding:6px 0;min-height:36px}
+.hint{font-size:17px;color:var(--muted);margin:-4px 0 12px}
+input,textarea{width:100%;font:inherit;padding:12px 14px;border:2px solid var(--line-strong);border-radius:8px;background:var(--bg);color:var(--text);min-height:60px}
+textarea{font-size:18px;min-height:64px;resize:vertical}
 .stack{display:grid;gap:8px}
-.opt{display:grid;grid-template-columns:72px 1fr 48px;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:8px;text-align:left;width:100%;min-height:92px}
-.opt .pic,.opt img{width:72px;height:72px;border-radius:8px;object-fit:cover}
-.opt strong{display:block;font-size:17px;line-height:1.25}
-.opt small{display:block;font-size:14px;color:var(--muted);line-height:1.35;margin-top:2px}
+.opt{display:grid;grid-template-columns:88px 1fr 60px;gap:12px;align-items:center;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:8px;text-align:left;width:100%;min-height:112px;cursor:pointer}
+.opt .pic,.opt img{width:88px;height:88px;border-radius:8px;object-fit:cover}
+.opt strong{display:block;font-size:20px;line-height:1.25}
+.opt small{display:block;font-size:16px;color:var(--muted);line-height:1.35;margin-top:2px}
 .opt .links{display:flex;gap:14px;margin-top:4px}
 .opt .links a{font-size:15px;color:var(--text);display:inline-flex;align-items:center;min-height:44px}
-.rank{width:48px;height:48px;background:none;padding:0;border-radius:50%;border:2px dashed var(--line-strong);display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--muted)}
-.opt.on{border-color:var(--ink)}
-.opt.on .rank{border:0;background:var(--ink);color:var(--on-ink)}
+.rank{width:58px;height:58px;background:none;padding:0;border-radius:50%;border:3px dashed var(--line-strong);display:grid;place-items:center;font-weight:700;font-size:24px;color:var(--muted)}
+.opt.on{border-color:var(--ok);background:var(--ok-soft)}
+.opt.on .rank{border:0;background:var(--ok);color:var(--on-ok)}
 .opt .pts{font-size:13px;color:var(--muted)}
-.date{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;background:var(--surface)}
+.date{border:2px solid var(--line);border-radius:10px;padding:16px;margin-bottom:8px;background:var(--surface)}
 .date .d{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.date strong{font-size:18px}
-.date .t{font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
-.date .who{font-size:14px;color:var(--muted);margin-top:2px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.seg button{min-height:48px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);font-size:16px;font-weight:600;padding:0 4px}
+.date strong{font-size:22px}
+.date .t{font-size:19px;color:var(--text);font-variant-numeric:tabular-nums}
+.date .who{font-size:15px;color:var(--muted);margin-top:2px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.seg button{min-height:72px;border:2px solid var(--line-strong);border-radius:8px;background:var(--bg);font-size:17px;font-weight:600;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
+.seg button::before{font-size:26px;line-height:1;font-weight:700}
+.seg .yes::before{content:"✓"}.seg .maybe::before{content:"?"}.seg .no::before{content:"✕"}
+/* an answered date takes the colour of its answer */
+.date:has(.yes[aria-pressed=true]){background:var(--ok-soft);border-color:var(--ok)}
+.date:has(.maybe[aria-pressed=true]){background:var(--warn-soft);border-color:var(--warn)}
+.date:has(.no[aria-pressed=true]){background:var(--surface-2)}
 .seg button[aria-pressed=true].yes{background:var(--ok);border-color:var(--ok);color:var(--on-ok)}
 .seg button[aria-pressed=true].maybe{background:var(--warn-soft);border-color:var(--warn);color:var(--warn-strong)}
 .seg button[aria-pressed=true].no{background:var(--text);border-color:var(--text);color:var(--bg)}
@@ -55,13 +69,13 @@ textarea{font-size:16px;min-height:56px;resize:vertical}
 .best{border-left:3px solid var(--accent)}
 .tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;background:var(--ink);color:var(--on-ink);margin-left:6px;vertical-align:2px;white-space:nowrap}
 .sticky{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
-.sticky .in{max-width:460px;margin:0 auto;display:flex;gap:12px;align-items:center}
-.sticky small{font-size:16px;color:var(--muted);flex:1;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sticky .in{max-width:460px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.sticky small{font-size:17px;color:var(--muted);text-align:center;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sticky small.ok{color:var(--ok);font-weight:600}
-.cta{min-height:52px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;padding:0 22px;font-size:17px}
+.cta{min-height:62px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;padding:0 22px;font-size:21px}
 .cta:disabled{opacity:.5}
 .ghost{min-height:48px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);padding:0 16px;font-size:16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;color:var(--text);text-decoration:none}
-.note{border-radius:10px;padding:14px 16px;margin:16px 0;font-size:16px}
+.note{border-radius:10px;padding:14px 16px;margin:16px 0;font-size:18px}
 .note.ok{background:var(--ok-soft)}
 .note.err{background:var(--warn-soft);color:var(--text)}
 .final{border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:16px 18px;margin:18px 0}
@@ -77,14 +91,14 @@ textarea{font-size:16px;min-height:56px;resize:vertical}
 .cal h3 small{font-size:14px;color:var(--muted);font-weight:400}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .wd{font-size:13px;text-align:center;color:var(--muted);font-weight:600;padding:4px 0}
-.day{aspect-ratio:1/1.1;border:0;border-radius:8px;background:none;font-size:17px;color:var(--faint);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;position:relative;padding:0}
+.day{border:0;border-radius:8px;background:none;font-size:20px;color:var(--faint);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;position:relative;padding:0}
 .day.open{background:var(--bg);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--line-strong)}
 .day:disabled:not(.open){font-size:14px;opacity:.55}
 .day.yes{background:var(--ok);color:var(--on-ok);box-shadow:none}
 .day.maybe{background:var(--warn-soft);color:var(--warn-strong);box-shadow:inset 0 0 0 2px var(--warn)}
 .day .heat{display:flex;gap:2px;height:5px}
 .day .heat b{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;color:var(--muted);margin:0 0 12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:17px;color:var(--muted);margin:0 0 12px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{width:16px;height:16px;border-radius:4px;display:inline-block}
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -92,16 +106,16 @@ textarea{font-size:16px;min-height:56px;resize:vertical}
 .row strong{font-size:17px;display:block}
 .row small{font-size:14px;color:var(--muted)}
 .row .n{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.opt.noimg{grid-template-columns:1fr 48px;min-height:72px}
+.opt.noimg{grid-template-columns:1fr 60px;min-height:80px}
 .names{display:flex;flex-wrap:wrap;gap:8px}
-.names button{min-height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--line-strong);background:var(--bg);font-size:17px}
+.names button{min-height:58px;padding:0 22px;border-radius:999px;border:2px solid var(--line-strong);background:var(--bg);font-size:20px}
 .names button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:600}
 .linkbtn{border:0;background:none;padding:10px 0;min-height:44px;font-size:16px;color:var(--text);text-decoration:underline;text-align:left}
 .agentline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;color:var(--muted);margin:14px 0 0}
 .agentline .linkbtn{font-size:15px;padding:6px 0;min-height:40px}
 .nav{display:flex;align-items:center;gap:4px}
 .nav{justify-content:space-between;margin:0 0 10px;gap:8px}
-.nav button{min-width:96px;height:52px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);font-size:17px;font-weight:600;padding:0 12px}
+.nav button{min-width:96px;height:58px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);font-size:19px;font-weight:600;padding:0 12px}
 .nav button.hide{visibility:hidden}
 .nav .m{text-align:center;font-weight:700;font-size:18px;line-height:1.2}
 .nav .m small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
@@ -115,6 +129,25 @@ input[aria-invalid=true]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var
 .hidden{display:none!important}
 .copyfield{position:absolute;left:-9999px}
 .brand{color:var(--muted)}
+.switch{display:inline-flex;margin-left:auto;border:2px solid var(--line-strong);border-radius:999px;padding:2px;gap:2px}
+.switch button{min-height:44px;border:0;border-radius:999px;background:none;padding:0 14px;font-size:16px;font-weight:600;color:var(--muted)}
+.switch button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+/* desktop: favourites on the left, dates on the right, the vote button stays in reach */
+@media (min-width:960px){
+ .wrap{max-width:1120px;padding:32px 32px 140px}
+ .wrap>h1,.wrap>.lead,.wrap>.meta{max-width:760px}
+ h1{font-size:40px}
+ .cols.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:56px;align-items:start}
+ .cols:not(.two){max-width:640px}
+ .note,.final{max-width:760px}
+ .day{min-height:64px}
+ .sticky .in{max-width:1056px;flex-direction:row;align-items:center;gap:20px}
+ .sticky small{text-align:right;flex:1}
+ .cta{min-width:280px}
+ .agentline{max-width:760px}
+ .opt:hover,.seg button:hover,.names button:hover{border-color:var(--text)}
+ .day.open:not(.yes):not(.maybe):hover{box-shadow:inset 0 0 0 2px var(--text)}
+}
 </style>
 </head>
 <body>
@@ -137,7 +170,7 @@ const LANG = document.documentElement.lang === 'en' ? 'en' : 'de';
 const T = {
  de: {by:'Pickaday', until:'Abstimmen bis', voted:(n,m)=>n==0?'Noch niemand hat abgestimmt':m?`${n} von ${m} haben abgestimmt`:(n==1?'1 Person hat abgestimmt':`${n} Personen haben abgestimmt`), self:'Hast du einen KI-Assistenten?', selfText:'Er kann das mit deinem Kalender für dich ausfüllen.', copyPrompt:'Prompt kopieren', prefilled:'Dein Assistent hat das vorausgefüllt. Prüfe es und drück dann «Abstimmen».', copied:'Kopiert',
   who:'Wer bist du?', someone:'Jemand anderes', addEmail:'+ E-Mail für die Kalender-Einladung', name:'Dein Name', email:'E-Mail (freiwillig, für die Einladung)', rankTitle:'Was gefällt dir am besten? (freiwillig)', rankDone:'So steht es: Favoriten', whenDone:'So steht es: Termine', rankHint:'Tippe in deiner Reihenfolge an: zuerst deinen Favoriten. Nochmals tippen nimmt es weg.', reset:'Neu ordnen', what:'Was ist das?', where:'Wo?',
-  whenTitle:'Wann kannst du?', yes:'Ja', maybe:'Wenn nötig', no:'Nein', allYes:'Überall Ja', bestTag:'Am besten', yesN:n=>`${n} ja`, maybeN:n=>`${n} wenn nötig`, more:'Noch etwas?', commentPh:'z. B. «Nur ab 14 Uhr»',
+  whenTitle:'Wann kannst du?', viewList:'Liste', viewCal:'Kalender', viewAs:'Ansicht', yes:'Ja', maybe:'Wenn nötig', no:'Nein', allYes:'Überall Ja', bestTag:'Am besten', yesN:n=>`${n} ja`, maybeN:n=>`${n} wenn nötig`, more:'Noch etwas?', commentPh:'z. B. «Nur ab 14 Uhr»',
   send:'Abstimmen', save:'Speichern', status:(r,rn,d,dn)=>[rn?`Favoriten ${r} von ${rn}`:'',dn?`Termine ${d} von ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Fertig. Danke, ${n}!`, saved:'Deine Antwort ist gespeichert.', edit:'Antwort ändern', yourLink:'Mit diesem Link kannst du deine Antwort später ändern.', copyLink:'Link an mich schicken', emptyLeft:n=>n==1?'1 Termin ist noch leer. Trotzdem abstimmen?':`${n} Termine sind noch leer. Trotzdem abstimmen?`, sendAnyway:'Ja, abstimmen', back:'Zurück', picked:n=>n==1?'1 Tag gewählt':`${n} Tage gewählt`, open:n=>n==1?'Noch 1 Termin offen':`Noch ${n} Termine offen`, allDone:'Alles ausgefüllt', favs:n=>`${n} Favoriten gewählt`, prev:'Vorheriger Monat', next:'Nächster Monat', mailed:'Wir haben dir den Link auch gemailt.',
   errName:'Bitte schreib zuerst deinen Namen.', errNothing:'Wähle mindestens einen Termin oder Favoriten.', errTaken:n=>`${n} hat schon abgestimmt. Bist du das? Dann tippe auf dem Handy, mit dem du abgestimmt hast, auf «Antwort ändern»${P.organizer ? ', oder frag ' + P.organizer : ''}. Sonst ergänze z. B. den Anfangsbuchstaben vom Nachnamen.`, errFull:'Alle haben abgestimmt, die Abstimmung ist zu Ende.', closedTag:'Steht fest', notPicked:'nicht gewählt', errClosed:'Die Abstimmung ist schon zu Ende.', errEmail:'Die E-Mail-Adresse stimmt nicht ganz.', errNet:'Das hat nicht geklappt. Bitte nochmals versuchen.',
@@ -147,7 +180,7 @@ const T = {
   prompt:(list, opts, url) => `Hilf mir bei einer Terminumfrage. Schau in meinem Kalender nach, an welchen Terminen ich kann.\n\nUmfrage: ${P.title}${P.description ? '\n' + P.description : ''}${P.location ? '\nOrt: ' + P.location : ''}\n\nTermine (ID: Tag, Zeit in ${tzCity}):\n${list}${opts ? `\n\nOrdne auch diese Optionen nach meinen Vorlieben, die liebste zuerst (frag mich, wenn du es nicht weisst):\n${opts}` : ''}\n\nAntworte mir mit diesem Link, ausgefüllt mit den IDs (mit Komma getrennt; «maybe» = nur wenn es sein muss):\n${url}\n\nIch öffne ihn, prüfe alles und stimme selbst ab.`},
  en: {by:'Pickaday', until:'Vote until', voted:(n,m)=>n==0?'No votes yet':m?`${n} of ${m} have voted`:(n==1?'1 person has voted':`${n} people have voted`), self:'Have an AI assistant?', selfText:'It can fill this in for you from your calendar.', copyPrompt:'Copy prompt', prefilled:'Your assistant filled this in. Check it, then press “Vote”.', copied:'Copied',
   who:'Who are you?', someone:'Someone else', addEmail:'+ E-mail for the calendar invite', name:'Your name', email:'E-mail (optional, for the invite)', rankTitle:'What do you like best? (optional)', rankDone:'Where it stands: favourites', whenDone:'Where it stands: dates', rankHint:'Tap them in your order: your favourite first. Tap again to take it out.', reset:'Start over', what:'What is it?', where:'Where?',
-  whenTitle:'When can you?', yes:'Yes', maybe:'If need be', no:'No', allYes:'Yes to all', bestTag:'Best', yesN:n=>`${n} yes`, maybeN:n=>`${n} if need be`, more:'Anything else?', commentPh:'e.g. “Only after 2 pm”',
+  whenTitle:'When can you?', viewList:'List', viewCal:'Calendar', viewAs:'View', yes:'Yes', maybe:'If need be', no:'No', allYes:'Yes to all', bestTag:'Best', yesN:n=>`${n} yes`, maybeN:n=>`${n} if need be`, more:'Anything else?', commentPh:'e.g. “Only after 2 pm”',
   send:'Vote', save:'Save', status:(r,rn,d,dn)=>[rn?`Favourites ${r} of ${rn}`:'',dn?`Dates ${d} of ${dn}`:''].filter(Boolean).join(' · '),
   thanks:n=>`Done. Thanks, ${n}!`, saved:'Your answer is saved.', edit:'Change answer', yourLink:'With this link you can change your answer later.', copyLink:'Send the link to me', emptyLeft:n=>n==1?'1 date is still empty. Vote anyway?':`${n} dates are still empty. Vote anyway?`, sendAnyway:'Yes, vote', back:'Back', picked:n=>n==1?'1 day picked':`${n} days picked`, open:n=>n==1?'1 date left':`${n} dates left`, allDone:'All filled in', favs:n=>`${n} favourites picked`, prev:'Previous month', next:'Next month', mailed:'We also sent you the link by e-mail.',
   errName:'Please write your name first.', errNothing:'Pick at least one date or favourite.', errTaken:n=>`${n} has already voted. Is that you? Then tap “Change answer” on the phone you voted with${P.organizer ? ', or ask ' + P.organizer : ''}. Otherwise add, say, the first letter of your last name.`, errFull:'Everyone has voted, so voting has ended.', closedTag:'Final', notPicked:'not picked', errClosed:'Voting has ended.', errEmail:'That e-mail address does not look right.', errNet:'That did not work. Please try again.',
@@ -203,7 +236,10 @@ const resChoice = id => results ? results.choices.find(r => r.id === id) : null;
 const others = id => { const r = resSlot(id); if (!r) return { yes: 0, maybe: 0, no: 0 }; const mine = me && me.answers[id]; return { yes: r.yes - (mine === 'yes' ? 1 : 0), maybe: r.maybe - (mine === 'maybe' ? 1 : 0) }; };
 // Many dates or a long span: a calendar is easier than a list.
 const spanDays = P.slots.length ? (utcDate(P.slots[P.slots.length - 1].date) - utcDate(P.slots[0].date)) / 864e5 : 0;
-const calendarMode = (P.slots.length > 14 || spanDays > 62) && !P.slots.some((s, i) => i && P.slots[i - 1].date === s.date);
+// The calendar shows one answer per day, so it needs at most one slot per day.
+const canCalendar = P.slots.length > 1 && !P.slots.some((s, i) => i && P.slots[i - 1].date === s.date);
+const longPoll = P.slots.length > 14 || spanDays > 62;
+let calendarMode = canCalendar && (P.view === 'calendar' || (P.view !== 'list' && longPoll));
 const expectedN = P.max_voters || (P.expected.length || null);
 
 function copy(text, btn, label) {
@@ -272,7 +308,7 @@ function whoBox() {
   e = h('input', { placeholder: T.email, type: 'email', autocomplete: 'email', inputmode: 'email', 'aria-label': T.email, 'aria-invalid': state.error === T.errEmail ? 'true' : null });
   e.value = state.email; e.addEventListener('input', () => { state.email = e.value; });
  } else e = h('button', { type: 'button', class: 'linkbtn', onclick: () => { state.showEmail = true; render(); } }, T.addEmail);
- return h('div', { class: 'sec' }, h('p', { class: 'label' }, T.who), me ? h('p', { class: 'hint' }, T.changeVote) : null, h('div', { class: 'stack' }, chips, n, e));
+ return h('div', { class: 'sec who' }, h('p', { class: 'label' }, T.who), me ? h('p', { class: 'hint' }, T.changeVote) : null, h('div', { class: 'stack' }, chips, n, e));
 }
 function choicesBox() {
  if (!P.choices.length) return null;
@@ -292,12 +328,18 @@ function choicesBox() {
   list.append(card);
  }
  const reset = editable() && state.ranking.length ? h('button', { type: 'button', onclick: () => { state.ranking = []; render(); } }, T.reset) : null;
- return h('div', { class: 'sec' }, h('p', { class: 'label' }, h('span', {}, editable() ? T.rankTitle : T.rankDone), reset), editable() ? h('p', { class: 'hint' }, T.rankHint) : null, list);
+ return h('div', { class: 'sec opts' }, h('p', { class: 'label' }, h('span', {}, editable() ? T.rankTitle : T.rankDone), reset), editable() ? h('p', { class: 'hint' }, T.rankHint) : null, list);
 }
 function tzNote() {
  if (!P.slots.some(s => s.start)) return null;
  return viewerTz && viewerTz !== P.timezone ? h('p', { class: 'tz' }, T.tzNote(tzCity)) : null;
 }
+function viewSwitch() {
+ if (!canCalendar) return null;
+ const b = (cal, label) => h('button', { type: 'button', 'data-k': cal ? 'view-cal' : 'view-list', 'aria-pressed': calendarMode === cal ? 'true' : 'false', onclick: () => { calendarMode = cal; render(); } }, label);
+ return h('div', { class: 'switch', role: 'group', 'aria-label': T.viewAs }, b(false, T.viewList), b(true, T.viewCal));
+}
+function datesLabel() { return h('div', { class: 'label' }, h('span', {}, editable() ? T.whenTitle : T.whenDone), viewSwitch()); }
 function listBox() {
  const best = !P.open && P.final_slot ? P.final_slot : results && results.best_slot;
  const bestTag = !P.open && P.final_slot ? T.closedTag : T.bestTag;
@@ -314,7 +356,7 @@ function listBox() {
    r && P.show_results && r.yes + r.maybe > 0 ? h('div', { class: 'bar' }, h('i', { style: `width:${r.yes / total * 100}%` }), h('b', { style: `width:${r.maybe / total * 100}%` })) : null,
    editable() ? seg : null));
  }
- return h('div', { class: 'sec' }, h('p', { class: 'label' }, editable() ? T.whenTitle : T.whenDone), tzNote(), wrap);
+ return h('div', { class: 'sec dates' }, datesLabel(), tzNote(), wrap);
 }
 function calendarBox() {
  const byMonth = {};
@@ -346,7 +388,7 @@ function calendarBox() {
   h('span', { class: 'm' }, monthFmt.format(first), h('small', {}, pickedIn ? T.picked(pickedIn) : (times.length === 1 ? times[0] : ''))),
   h('button', { type: 'button', class: mi >= months.length - 1 ? 'hide' : '', 'aria-label': T.next, onclick: () => { state.month = months[mi + 1]; render(); } }, (mi < months.length - 1 ? mName(months[mi + 1]) : '') + ' ›'));
  const legend = h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'sw', style: 'background:var(--ok)' }), T.legendYes), h('span', {}, h('i', { class: 'sw', style: 'background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--warn)' }), T.legendMaybe), P.show_results ? h('span', {}, T.legendDots) : null);
- return h('div', { class: 'sec' }, h('p', { class: 'label' }, editable() ? T.whenTitle : T.whenDone), tzNote(), editable() ? legend : null,
+ return h('div', { class: 'sec dates' }, datesLabel(), tzNote(), editable() ? legend : null,
   h('div', { class: 'cal' }, nav, grid, editable() ? h('p', { class: 'hint', style: 'margin:10px 4px 0' }, T.calHint) : null),
   bestDays());
 }
@@ -360,7 +402,7 @@ function bestDays() {
 function commentBox() {
  if (!editable()) return null;
  const t = h('textarea', { placeholder: T.commentPh, maxlength: 300, 'aria-label': T.more }); t.value = state.comment; t.addEventListener('input', () => { state.comment = t.value; });
- return h('div', { class: 'sec' }, h('p', { class: 'label' }, T.more), t);
+ return h('div', { class: 'sec more' }, h('p', { class: 'label' }, T.more), t);
 }
 function othersBox() {
  if (!P.show_results) return P.open ? h('p', { class: 'hint', style: 'margin-top:24px' }, T.hidden) : null;
@@ -377,7 +419,7 @@ function doneBox() {
  const lines = [];
  const ranked = state.ranking.map(id => P.choices.find(c => c.id === id)).filter(Boolean);
  if (ranked.length) lines.push(ranked.map((c, i) => `${i + 1}. ${c.title}`).join(' · '));
- for (const s of P.slots) { const a = state.answers[s.id]; if (calendarMode ? a && a !== 'no' : true) lines.push(`${slotDay(s)}${s.start ? ' ' + slotTime(s) : ''}: ${a ? T[a] : '–'}`); }
+ for (const s of P.slots) { const a = state.answers[s.id]; if (calendarMode || longPoll ? a && a !== 'no' : true) lines.push(`${slotDay(s)}${s.start ? ' ' + slotTime(s) : ''}: ${a ? T[a] : '–'}`); }
  return h('div', { class: 'note ok', role: 'status' }, h('p', { style: 'margin:0;font-size:22px;font-weight:700' }, T.thanks(state.name.trim())), h('p', { style: 'margin:4px 0 0' }, T.saved),
   h('ul', { class: 'summary' }, lines.slice(0, 12).map(l => h('li', {}, l)), lines.length > 12 ? h('li', {}, '…') : null),
   state.mailed ? h('p', { style: 'margin:8px 0 0;font-size:15px' }, T.mailed) : null,
@@ -393,7 +435,10 @@ function render() {
  app.replaceChildren(...[header(), finalBox(), doneBox(), state.error ? h('div', { class: 'note err', role: 'alert' }, state.error) : null,
   state.prefilled && !state.done ? h('div', { class: 'note ok' }, T.prefilled) : null,
   state.confirm ? h('div', { class: 'note err', role: 'alert' }, T.emptyLeft(state.confirm), h('div', { class: 'confirm' }, h('button', { type: 'button', class: 'cta', onclick: () => { state.confirmed = true; submit(); } }, T.sendAnyway), h('button', { type: 'button', class: 'ghost', onclick: () => { state.confirm = 0; render(); } }, T.back))) : null,
-  editable() ? whoBox() : null, choicesBox(), P.slots.length ? (calendarMode ? calendarBox() : listBox()) : null, commentBox(), othersBox(), agentBox(), h('p', { class: 'brand' }, 'Pickaday · severin.io')].flat().filter(Boolean));
+  h('div', { class: `cols ${P.slots.length && (editable() || P.choices.length) ? 'two' : ''} ${editable() ? 'edit' : ''}` },
+   h('div', { class: 'col' }, editable() ? whoBox() : null, choicesBox()),
+   h('div', { class: 'col' }, P.slots.length ? (calendarMode ? calendarBox() : listBox()) : null, commentBox(), othersBox())),
+  agentBox(), h('p', { class: 'brand' }, 'Pickaday · severin.io')].flat().filter(Boolean));
  window.scrollTo(0, y);
  if (focusKey) { const el = app.querySelector(`[data-k="${focusKey}"]`); if (el) el.focus({ preventScroll: true }); }
  const bar = document.getElementById('bar');
@@ -401,7 +446,7 @@ function render() {
  const st = document.getElementById('status');
  const left = P.slots.filter(s => !state.answers[s.id]).length, picked = Object.values(state.answers).filter(a => a !== 'no').length;
  let text, ok = false;
- if (calendarMode) text = picked ? T.daysChosen(picked) : T.none;
+ if (calendarMode || longPoll) text = picked ? T.daysChosen(picked) : T.none;
  else if (P.slots.length) { ok = left === 0; text = ok ? T.allDone : T.open(left); }
  else text = state.ranking.length ? T.favs(state.ranking.length) : T.none;
  st.textContent = text; st.classList.toggle('ok', ok);
@@ -410,7 +455,7 @@ function render() {
 }
 async function submit() {
  state.error = null; state.badName = false;
- const empty = calendarMode ? 0 : P.slots.filter(s => !state.answers[s.id]).length;
+ const empty = calendarMode || longPoll ? 0 : P.slots.filter(s => !state.answers[s.id]).length;
  if (!state.name.trim()) { state.error = T.errName; state.badName = true; state.typing = state.typing || !P.expected.length; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
  if (!state.ranking.length && !Object.keys(state.answers).length) { state.error = T.errNothing; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
  if (empty && Object.keys(state.answers).length && !state.confirmed) { state.confirm = empty; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
