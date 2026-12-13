@@ -330,4 +330,10 @@ async fn invites_can_wait_for_the_final_details() {
     assert!(ics.contains("DTSTART:20270515T133000Z") && ics.contains("Info: Bring Kuchen"), "{ics}");
     let e = tool(&app, "close_poll", json!({"code": code, "start": "25:00"})).await.unwrap_err();
     assert!(e.contains("start"), "{e}");
+    // the last vote that fills a poll does not send held invites either
+    let p = tool(&app, "create_poll", json!({"title": "Voll", "hold_invites": true, "max_voters": 1, "dates": [{"date": "2027-05-15"}]})).await.unwrap();
+    let code = p["code"].as_str().unwrap().to_string();
+    vote(&app, &code, json!({"name": "Hans", "email": "hans@example.com", "answers": {"2027-05-15": "yes"}})).await;
+    let st = app.store.lock().await;
+    assert!(st.polls[&code].closed.is_some() && !st.polls[&code].invites_sent, "full, invites held");
 }

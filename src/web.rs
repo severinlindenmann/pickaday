@@ -225,7 +225,8 @@ async fn vote(State(app): State<Arc<App>>, Path(code): Path<String>, Json(i): Js
     }
     app.webhook(p, "vote");
     if p.closed.is_none() && p.full() {
-        app.finalize(p, now, true);
+        let send = !p.hold_invites;
+        app.finalize(p, now, send);
     }
     let me = p.votes.iter().find(|v| v.token == token).cloned();
     let view = p.public_view(me.as_ref(), now);
